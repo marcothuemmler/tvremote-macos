@@ -507,7 +507,7 @@
 			repositoryURL = "https://github.com/marcothuemmler/itsytv-core.git";
 			requirement = {
 				kind = revision;
-				revision = c04d01da4ed520f63343cbd8b6897735beeb1b04;
+				revision = d238d7dbaca3963e1e7580091310a5108493086c;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

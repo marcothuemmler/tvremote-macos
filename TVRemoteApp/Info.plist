@@ -6,7 +6,5 @@
 	<array>
 		<string>_companion-link._tcp</string>
 	</array>
-	<key>LSUIElement</key>
-	<true/>
 </dict>
 </plist>
