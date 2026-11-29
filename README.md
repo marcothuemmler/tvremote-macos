@@ -11,9 +11,31 @@
   <img alt="macOS 14.6+" src="https://img.shields.io/badge/macOS-14.6%2B-000000?logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white">
   <img alt="SwiftUI and AppKit" src="https://img.shields.io/badge/SwiftUI%20%2B%20AppKit-native-blue">
+  <a href="https://github.com/marcothuemmler/tvremote-macos/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/marcothuemmler/tvremote-macos?include_prereleases"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>
 </p>
 
-<!-- Add real screenshots here when available. Suggested: remote panel, app favorites, and keyboard notification. -->
+<p align="center">
+  <a href="https://github.com/marcothuemmler/tvremote-macos/releases"><strong>Download TV Remote</strong></a>
+</p>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/remote-light.png" height="450" alt="TV Remote in light mode">
+  <img src="docs/screenshots/remote-dark.png" height="450" alt="TV Remote in dark mode">
+</p>
+
+### Native keyboard integration
+
+Type directly on your Apple TV using your Mac keyboard.
+
+<p align="center">
+  <img src="docs/screenshots/keyboard-light.png" width="800" alt="Apple TV keyboard in light mode">
+</p>
+<p align="center">
+  <img src="docs/screenshots/keyboard-dark.png" width="800" alt="Apple TV keyboard in dark mode">
+</p>
 
 ## Overview
 
@@ -66,15 +88,36 @@ The app lives in the menu bar, stays out of the Dock, and remembers your preferr
 - macOS 14.6 or later.
 - An Apple TV reachable from your Mac on the local network.
 - A trackpad or compatible precision-scrolling device for swipe navigation.
-- Xcode for building from source (the supplied project was created with Xcode 26.5).
+- Apple Silicon or Intel Mac.
+- Xcode with Swift 6.2 or later for building from source (CI uses Xcode 26.3).
 
 Media controls, artwork, app discovery, and power functions depend on the connected Apple TV, its software, and the active media application. Not every player exposes all commands.
 
 ## Getting started
 
+### Install from GitHub Releases
+
+1. Download the universal DMG from the [Releases page](https://github.com/marcothuemmler/tvremote-macos/releases). Choose the desired preview release if no stable release is available.
+2. Open the disk image and drag **TV Remote** into Applications.
+3. Launch TV Remote from Applications and look for its icon in the macOS menu bar.
+4. Follow the connection instructions below.
+
+#### macOS security notice
+
+Preview builds are ad-hoc signed and are not notarized by Apple. macOS may initially block the application from opening. If you have verified the download and trust it, open **System Settings → Privacy & Security** and select **Open Anyway** when available.
+
+When switching between locally built and downloaded versions, or updating an ad-hoc signed build, macOS may ask for permission to access existing Apple TV pairing credentials in the Keychain.
+
+To check the downloaded DMG against its accompanying `.sha256` file, place both files in the same directory and run `shasum -a 256 -c` followed by the checksum filename in Terminal. A matching checksum verifies integrity, not publisher identity.
+
 ### Build from source
 
-1. Download or clone this project's source code.
+1. Clone the repository:
+
+   ```sh
+   git clone https://github.com/marcothuemmler/tvremote-macos.git
+   cd tvremote-macos
+   ```
 2. Open `TVRemoteApp.xcodeproj` in Xcode:
 
    ```sh
@@ -143,6 +186,13 @@ The remote's settings let you tailor its appearance and behavior without leaving
 
 Debug builds also expose playback diagnostics for investigating player capabilities and timing information.
 
+## Known issues
+
+- Keyboard notifications may display a generic application icon instead of the TV Remote icon. Keyboard input and notification actions remain functional.
+- Preview builds are not notarized, and Keychain authorization may be requested again after an update.
+
+TV Remote is an early development preview. Feedback and bug reports are welcome through [GitHub Issues](https://github.com/marcothuemmler/tvremote-macos/issues).
+
 ## Development
 
 The application uses SwiftUI for presentation, AppKit for precise gesture handling and native windows, and ItsytvCore for Apple TV communication. The core dependency is pinned to a specific revision of the [marcothuemmler/itsytv-core](https://github.com/marcothuemmler/itsytv-core) fork through Swift Package Manager.
@@ -178,6 +228,12 @@ xcodebuild test \
 
 The test suite covers playback timeline calculations, favorites persistence and migration, and pairing-code normalization. The shared test scheme disables normal device scanning and keyboard notification startup during debug unit tests and enables code coverage.
 
+### Automated builds and releases
+
+GitHub Actions runs the unit tests, builds a universal application, verifies its architectures and code signature, and packages it into a DMG with a SHA-256 checksum. Version tags such as `v0.1.0` trigger a GitHub pre-release. Manual workflow runs produce downloadable build artifacts without publishing a release when run against `main`.
+
+See the [Actions page](https://github.com/marcothuemmler/tvremote-macos/actions) for build results.
+
 ## Acknowledgments
 
 TV Remote builds on the work of [Nick Ustinov](https://github.com/nickustinov) and the [ItsytvCore](https://github.com/nickustinov/itsytv-core) project, which provides the underlying Apple TV communication layer. This application uses a [fork of ItsytvCore](https://github.com/marcothuemmler/itsytv-core) and provides its own macOS remote interface and interaction features.
@@ -186,7 +242,7 @@ See also [Itsytv for macOS](https://github.com/nickustinov/itsytv-macos), the or
 
 ## License
 
-The application source does not currently include a license file. See the upstream dependencies for their respective licenses. No license for this application's own source code is granted by this README.
+TV Remote for macOS is released under the [MIT License](LICENSE). ItsytvCore and other open-source dependencies are distributed under their respective licenses.
 
 ---
 
