@@ -5,7 +5,7 @@
 <h1 align="center">TV Remote for macOS</h1>
 
 <p align="center"><strong>Your Apple TV, right from your Mac.</strong></p>
-<p align="center">A native menu bar remote with intuitive trackpad navigation, instant access to favorite apps, Now Playing controls, and a keyboard that is ready when you need it.</p>
+<p align="center">A native menu bar remote with intuitive trackpad, directional pad, and keyboard navigation, instant access to favorite apps, Now Playing controls, and a keyboard that is ready when you need it.</p>
 
 <p align="center">
   <img alt="macOS 14.6+" src="https://img.shields.io/badge/macOS-14.6%2B-000000?logo=apple&logoColor=white">
@@ -39,16 +39,18 @@ Type directly on your Apple TV using your Mac keyboard.
 
 ## Overview
 
-TV Remote brings the familiar Apple TV remote experience to macOS. Swipe across the touch surface to navigate, click to select, jump straight into your favorite apps, or type with your Mac keyboard instead of navigating an on-screen keyboard.
+TV Remote brings the familiar Apple TV Remote experience from iOS to macOS. Navigate using your trackpad, a Siri Remote-inspired directional pad, or your Mac keyboard. Jump straight into your favorite apps, control media playback, or type with your Mac keyboard instead of navigating an on-screen keyboard.
 
 The app lives in the menu bar, stays out of the Dock, and remembers your preferred Apple TV. It is built with SwiftUI and AppKit and powered by [ItsytvCore](https://github.com/nickustinov/itsytv-core).
 
 ## Features
 
-### A remote designed for your trackpad
+### A remote designed for your Mac
 
 - Swipe in any direction using a trackpad or compatible precision-scrolling input device.
 - Click the touch surface to select an item.
+- Switch to a Siri Remote-inspired directional pad for conventional mouse navigation.
+- Navigate with your Mac keyboard, including held directional keys.
 - Adjust swipe sensitivity, touch area height, click feedback, and gesture hints.
 - Reverse horizontal and vertical swipe directions independently.
 - Access Back, TV/Home, Play/Pause, power, and mute controls.
@@ -87,7 +89,7 @@ The app lives in the menu bar, stays out of the Dock, and remembers your preferr
 
 - macOS 14.6 or later.
 - An Apple TV reachable from your Mac on the local network.
-- A trackpad or compatible precision-scrolling device for swipe navigation.
+- A trackpad or compatible precision-scrolling device for optional swipe navigation. Directional pad and keyboard navigation are available as alternatives.
 - Apple Silicon or Intel Mac.
 - Xcode with Swift 6.2 or later for building from source (CI uses Xcode 26.3).
 
@@ -144,7 +146,7 @@ The app remembers your preferred device and attempts to reconnect when it launch
 | --- | --- |
 | Swipe surface | Navigate the Apple TV interface |
 | Click surface | Select the focused item |
-| Directional Pad | Click an arrow to navigate or the center to select |
+| Directional Pad | Click a direction on the outer ring to navigate or the center to select |
 | Back | Go back |
 | Hold Back | Return to the Home Screen |
 | TV / Home | Send the TV/Home button command |
@@ -194,7 +196,8 @@ The remote's settings let you tailor its appearance and behavior without leaving
 | Apple TV does not appear | Check that both devices are on the same local network and choose **Refresh Devices**. |
 | Local network access is denied | Enable TVRemoteApp in **System Settings → Privacy & Security → Local Network**. |
 | Pairing or connection fails | Check that Apple TV is reachable, refresh devices, and retry pairing. If necessary, forget the device and pair again. |
-| Swiping does not work | Use a trackpad or precision-scrolling input device; ordinary mouse-wheel events may not provide the required gesture data. |
+| Swiping does not work | Use a trackpad or precision-scrolling input device, or switch to **Directional Pad** in Settings. Ordinary mouse-wheel events may not provide the required gesture data. |
+| Keyboard navigation does not work | Make sure the remote is connected and click the touch surface or directional pad to restore navigation focus. |
 | Seeking or skipping is unavailable | The current media app may not advertise the required playback commands. |
 | Keyboard notifications do not appear | Enable Keyboard Notifications in the remote and allow notifications in macOS System Settings. |
 | Launch at Login needs approval | Open **System Settings → General → Login Items & Extensions** and review the app's permissions. |
@@ -217,7 +220,7 @@ TVRemoteApp/
 ├── TVRemoteApp.xcodeproj/
 ├── TVRemoteApp/
 │   ├── Assets.xcassets/
-│   ├── Remote/                  # Remote panel, gestures, controls and discovery probe
+│   ├── Remote/                  # Remote panel, gestures, navigation, controls and discovery probe
 │   ├── Playback/                # Now Playing, commands and playback timeline
 │   ├── Keyboard/                # Text input panel and keyboard notifications
 │   ├── TVRemoteAppApp.swift     # Menu bar scene
@@ -241,7 +244,7 @@ xcodebuild test \
   -destination 'platform=macOS'
 ```
 
-The test suite covers playback timeline calculations, favorites persistence and migration, and pairing-code normalization. The shared test scheme disables normal device scanning and keyboard notification startup during debug unit tests and enables code coverage.
+The test suite covers playback timeline calculations, favorites persistence and migration, pairing-code normalization, and keyboard navigation state management, including held buttons, repeat events, focus loss, and device switching. The shared test scheme disables normal device scanning and keyboard notification startup during debug unit tests and enables code coverage.
 
 ### Automated builds and releases
 
