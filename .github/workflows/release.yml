@@ -1,0 +1,106 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build macOS DMG
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Resolve dependencies
+        run: |
+          xcodebuild \
+            -project TVRemoteApp.xcodeproj \
+            -scheme TVRemoteApp \
+            -resolvePackageDependencies
+
+      - name: Run unit tests
+        run: |
+          xcodebuild \
+            -project TVRemoteApp.xcodeproj \
+            -scheme TVRemoteApp \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            test
+
+      - name: Build universal application
+        run: |
+          xcodebuild \
+            -project TVRemoteApp.xcodeproj \
+            -scheme TVRemoteApp \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Verify architectures
+        run: |
+          lipo -verify_arch arm64 x86_64 \
+            build/Build/Products/Release/TVRemoteApp.app/Contents/MacOS/TVRemoteApp
+
+      - name: Create DMG
+        run: |
+          mkdir -p dist/staging
+
+          ditto \
+            build/Build/Products/Release/TVRemoteApp.app \
+            "dist/staging/TV Remote.app"
+
+          ln -s /Applications dist/staging/Applications
+
+          DMG="TVRemote-${GITHUB_REF_NAME}-universal.dmg"
+
+          hdiutil create \
+            -volname "TV Remote" \
+            -srcfolder dist/staging \
+            -ov \
+            -format UDZO \
+            "dist/$DMG"
+
+          cd dist
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TVRemote-${{ github.ref_name }}
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/*.dmg \
+            dist/*.sha256 \
+            --verify-tag \
+            --title "TV Remote $GITHUB_REF_NAME" \
+            --generate-notes \
+            --prerelease
