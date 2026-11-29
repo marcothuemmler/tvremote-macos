@@ -11,6 +11,10 @@ struct TVRemotePanel: View {
     private let loginItems: LoginItemSettings
     @Binding private var showsPlaybackDiagnostics: Bool
 
+    @AppStorage("appleTVRemoteNavigationMode") private var navigationMode = RemoteNavigationMode.touchpad
+    @FocusState private var navigationFocused: Bool
+    @State private var keyboardInput = RemoteKeyboardInput()
+
     @AppStorage("appleTVRemoteShowsAppsAndFavorites") private var showsAppsAndFavorites = true
     @AppStorage("appleTVRemoteShowsNowPlaying") private var showsNowPlaying = true
     @AppStorage(TVRemoteAppDelegate.preferredDeviceIDKey) private var preferredDeviceID = ""
@@ -46,6 +50,7 @@ struct TVRemotePanel: View {
         }
         .frame(width: 280, alignment: .leading)
         .padding()
+        .defaultFocus($navigationFocused, true)
         .background {
             TVRemotePopoverWindowReader { textInputPanel.popoverWindow = $0 }
                 .allowsHitTesting(false)
@@ -55,11 +60,13 @@ struct TVRemotePanel: View {
             appDelegate.restoreLegacySelectionIfNeeded()
         }
         .onChange(of: remote.connectionStatus, initial: true) { _, status in
+            if status != .connected { keyboardInput.releaseAll(remote: remote) }
             switch status {
             case .pairing:
                 if !pairingWindow.hasLivePrompt { showPairingWindow() }
             case .connected:
                 rememberConnectedDevice()
+                if textInputPanel.isRemoteKey { navigationFocused = true }
             default:
                 break
             }
@@ -68,11 +75,26 @@ struct TVRemotePanel: View {
             guard let window = event.object as? NSWindow,
                   window === textInputPanel.popoverWindow else { return }
             loginItems.refresh()
+            if isConnected { navigationFocused = true }
             appDelegate.keyboardNotifications.remoteBecameKey()
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { event in
+            guard let window = event.object as? NSWindow,
+                  window === textInputPanel.popoverWindow else { return }
+            keyboardInput.releaseAll(remote: remote)
+        }
+        .onChange(of: navigationFocused) { _, focused in
+            if !focused { keyboardInput.releaseAll(remote: remote) }
+        }
+        .onChange(of: navigationMode) { _, _ in
+            keyboardInput.releaseAll(remote: remote)
+            if isConnected && textInputPanel.isRemoteKey { navigationFocused = true }
+        }
         .onChange(of: remote.connectedDeviceID) { _, _ in
+            keyboardInput.releaseAll(remote: remote)
             textInputPanel.resetKeyboardFocus()
         }
+        .onDisappear { keyboardInput.releaseAll(remote: remote) }
     }
 
     @ViewBuilder
@@ -266,6 +288,11 @@ struct TVRemotePanel: View {
             }
 
             Divider()
+            Picker("Navigation Mode", selection: $navigationMode) {
+                ForEach(RemoteNavigationMode.allCases, id: \.self) { option in
+                    Text(option.label).tag(option)
+                }
+            }
             Picker("Swipe Pad Hint", selection: $padHintVisibility) {
                 ForEach(PadHintVisibility.allCases, id: \.self) { option in
                     Text(option.label).tag(option)
@@ -341,6 +368,7 @@ struct TVRemotePanel: View {
     }
 
     private func connect(to device: AppleTVDevice) {
+        keyboardInput.releaseAll(remote: remote)
         pairingWindow.dismiss()
         textInputPanel.resetKeyboardFocus()
         appDelegate.cancelRestore()
@@ -368,6 +396,7 @@ struct TVRemotePanel: View {
     }
 
     private func quitApp() {
+        keyboardInput.releaseAll(remote: remote)
         appDelegate.cancelRestore()
         pairingWindow.dismiss()
         textInputPanel.dismiss()
@@ -377,6 +406,7 @@ struct TVRemotePanel: View {
     }
 
     private func disconnectAndScan() {
+        keyboardInput.releaseAll(remote: remote)
         textInputPanel.resetKeyboardFocus()
         appDelegate.cancelRestore()
         pairingWindow.dismiss()
@@ -404,34 +434,24 @@ struct TVRemotePanel: View {
 
         return Group {
             VStack(spacing: 0) {
-                Text("Swipe to navigate · Click to select")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .opacity(showsPadHint ? 1 : 0)
-                    .accessibilityHidden(!showsPadHint)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, minHeight: padHeight.points, alignment: .bottomLeading)
+                navigationArea
+                    .focusable(interactions: .edit)
+                    .focused($navigationFocused)
+                    .focusEffectDisabled()
                     .overlay {
-                        RemotePad(
-                            sensitivity: swipeSensitivity.multiplier,
-                            showsClickHighlight: showsPadClickHighlight,
-                            invertsHorizontalSwipes: invertsHorizontalSwipes,
-                            invertsVerticalSwipes: invertsVerticalSwipes,
-                            onSelect: {
-                                markPadUsed()
-                                remote.pressButton(.select)
-                            },
-                            onTouchBegan: { remote.touchBegan() },
-                            onTouchMoved: { translation in
-                                if max(abs(translation.x), abs(translation.y)) >= 4 {
-                                    markPadUsed()
-                                }
-                                remote.touchMoved(translation: translation)
-                            },
-                            onTouchEnded: { translation, velocity in
-                                remote.touchEnded(translation: translation, velocity: velocity)
-                            }
-                        )
+                        RoundedRectangle(cornerRadius: 12)
+                            .strokeBorder(Color.primary.opacity(navigationFocused ? 0.16 : 0), lineWidth: 1)
+                            .padding(3)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    .onKeyPress(keys: RemoteKeyboardMapping.keys, phases: .all) { press in
+                        guard navigationFocused, textInputPanel.isRemoteKey,
+                              !textInputPanel.isPresented else { return .ignored }
+                        return keyboardInput.handle(press, remote: remote)
+                    }
+                    .onAppear {
+                        if textInputPanel.isRemoteKey { navigationFocused = true }
                     }
 
                 TVPlaybackShortcuts(
@@ -469,6 +489,47 @@ struct TVRemotePanel: View {
             #endif
         }
         .id(remote.connectedDeviceID)
+    }
+
+    @ViewBuilder
+    private var navigationArea: some View {
+        switch navigationMode {
+        case .directional:
+            RemoteDirectionalPad(remote: remote, height: padHeight.points) {
+                navigationFocused = true
+            }
+        case .touchpad:
+            Text("Swipe to navigate · Click to select")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .opacity(showsPadHint ? 1 : 0)
+                .accessibilityHidden(!showsPadHint)
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: padHeight.points, alignment: .bottomLeading)
+                .overlay {
+                    RemotePad(
+                        sensitivity: swipeSensitivity.multiplier,
+                        showsClickHighlight: showsPadClickHighlight,
+                        invertsHorizontalSwipes: invertsHorizontalSwipes,
+                        invertsVerticalSwipes: invertsVerticalSwipes,
+                        onSelect: {
+                            navigationFocused = true
+                            markPadUsed()
+                            remote.pressButton(.select)
+                        },
+                        onTouchBegan: { remote.touchBegan() },
+                        onTouchMoved: { translation in
+                            if max(abs(translation.x), abs(translation.y)) >= 4 {
+                                markPadUsed()
+                            }
+                            remote.touchMoved(translation: translation)
+                        },
+                        onTouchEnded: { translation, velocity in
+                            remote.touchEnded(translation: translation, velocity: velocity)
+                        }
+                    )
+                }
+        }
     }
 
     private var showsPadHint: Bool {

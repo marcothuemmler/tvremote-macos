@@ -134,7 +134,7 @@ To check the downloaded DMG against its accompanying `.sha256` file, place both 
 2. Allow local network access if macOS asks for permission.
 3. Choose your Apple TV from the device menu.
 4. If prompted, enter the four-digit pairing code displayed on your television.
-5. Once connected, swipe on the remote surface to navigate and click to select.
+5. Once connected, swipe on the remote surface to navigate and click to select, or choose **Settings → Navigation Mode → Directional Pad** to use clickable directions.
 
 The app remembers your preferred device and attempts to reconnect when it launches.
 
@@ -144,6 +144,7 @@ The app remembers your preferred device and attempts to reconnect when it launch
 | --- | --- |
 | Swipe surface | Navigate the Apple TV interface |
 | Click surface | Select the focused item |
+| Directional Pad | Click an arrow to navigate or the center to select |
 | Back | Go back |
 | Hold Back | Return to the Home Screen |
 | TV / Home | Send the TV/Home button command |
@@ -155,12 +156,26 @@ The app remembers your preferred device and attempts to reconnect when it launch
 | −10 / +10 seconds | Jump backward or forward when supported |
 | Playback progress | Seek to a position when supported |
 
+### Keyboard navigation
+
+When the connected remote opens, its navigation area receives keyboard focus. Use Tab to move focus to other controls; text fields and the separate Apple TV keyboard panel retain their normal keyboard behavior. Click the touch surface or directional pad to return focus to remote navigation, or Tab back to it.
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Navigate (hold for continuous navigation) |
+| Return | Select |
+| Escape | Back |
+| Space | Play / Pause |
+| Home | TV / Home |
+
+
 ## Make it yours
 
 The remote's settings let you tailor its appearance and behavior without leaving the menu bar.
 
 | Setting | Options |
 | --- | --- |
+| Navigation Mode | Touchpad, Directional Pad |
 | Touch Area Height | Compact, Standard, Tall |
 | Swipe Sensitivity | Slow, Standard, Fast |
 | Swipe Pad Hint | First Use, Always Visible, Never on Pad |
