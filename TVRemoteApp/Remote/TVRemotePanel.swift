@@ -1,0 +1,495 @@
+import AppKit
+import Combine
+import SwiftUI
+import ItsytvCore
+import ServiceManagement
+
+@MainActor
+struct TVRemotePanel: View {
+    @ObservedObject private var appDelegate: TVRemoteAppDelegate
+    private let pairingWindow: TVPairingWindow
+    private let loginItems: LoginItemSettings
+    @Binding private var showsPlaybackDiagnostics: Bool
+
+    @AppStorage("appleTVRemoteShowsAppsAndFavorites") private var showsAppsAndFavorites = true
+    @AppStorage("appleTVRemoteShowsNowPlaying") private var showsNowPlaying = true
+    @AppStorage(TVRemoteAppDelegate.preferredDeviceIDKey) private var preferredDeviceID = ""
+    @AppStorage("preferredAppleTVName") private var preferredDeviceName = ""
+    @AppStorage("hasUsedAppleTVRemotePad") private var hasUsedRemotePad = false
+    @AppStorage("appleTVRemotePadHintVisibility") private var padHintVisibility = PadHintVisibility.firstUse
+    @AppStorage("appleTVRemoteSwipeSensitivity") private var swipeSensitivity = SwipeSensitivity.standard
+    @AppStorage("appleTVRemotePadHeight") private var padHeight = PadHeight.standard
+    @AppStorage("appleTVRemoteShowsPadClickHighlight") private var showsPadClickHighlight = true
+    @AppStorage("appleTVRemoteInvertHorizontalSwipes") private var invertsHorizontalSwipes = false
+    @AppStorage("appleTVRemoteInvertVerticalSwipes") private var invertsVerticalSwipes = false
+
+    private var remote: AppleTVManager { appDelegate.remote }
+    private var textInputPanel: TVTextInputPanel { appDelegate.textInputPanel }
+
+    init(
+        appDelegate: TVRemoteAppDelegate,
+        pairingWindow: TVPairingWindow,
+        loginItems: LoginItemSettings,
+        showsPlaybackDiagnostics: Binding<Bool>
+    ) {
+        _appDelegate = ObservedObject(wrappedValue: appDelegate)
+        self.pairingWindow = pairingWindow
+        self.loginItems = loginItems
+        _showsPlaybackDiagnostics = showsPlaybackDiagnostics
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+
+            remoteContent
+        }
+        .frame(width: 280, alignment: .leading)
+        .padding()
+        .background {
+            TVRemotePopoverWindowReader { textInputPanel.popoverWindow = $0 }
+                .allowsHitTesting(false)
+        }
+        .onAppear {
+            loginItems.refresh()
+            appDelegate.restoreLegacySelectionIfNeeded()
+        }
+        .onChange(of: remote.connectionStatus, initial: true) { _, status in
+            switch status {
+            case .pairing:
+                if !pairingWindow.hasLivePrompt { showPairingWindow() }
+            case .connected:
+                rememberConnectedDevice()
+            default:
+                break
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { event in
+            guard let window = event.object as? NSWindow,
+                  window === textInputPanel.popoverWindow else { return }
+            loginItems.refresh()
+            appDelegate.keyboardNotifications.remoteBecameKey()
+        }
+        .onChange(of: remote.connectedDeviceID) { _, _ in
+            textInputPanel.resetKeyboardFocus()
+        }
+    }
+
+    @ViewBuilder
+    private var remoteContent: some View {
+        switch remote.connectionStatus {
+        case .disconnected:
+            if appDelegate.restoreState == .timedOut {
+                connectionPlaceholder(
+                    "Apple TV hasn’t appeared yet",
+                    showsProgress: false,
+                    actionTitle: "Retry",
+                    action: appDelegate.refreshDiscovery
+                )
+            } else if appDelegate.restoreState == .searching {
+                connectionPlaceholder(
+                    "Reconnecting…",
+                    showsProgress: true,
+                    actionTitle: "Cancel",
+                    action: appDelegate.cancelRestore
+                )
+            } else if remote.discoveredDevices.isEmpty {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Looking for Apple TVs…")
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            } else {
+                Text("Choose an Apple TV above.")
+                    .foregroundStyle(.secondary)
+            }
+        case .connecting:
+            connectionPlaceholder("Connecting…", showsProgress: true, actionTitle: "Cancel", action: disconnectAndScan)
+        case .pairing:
+            connectionPlaceholder("Pairing with Apple TV", showsProgress: false, actionTitle: "Show Pairing Window", action: showPairingWindow)
+        case .connected:
+            connectedControls
+        case .localNetworkDenied:
+            Text("Allow TVRemoteApp in System Settings → Privacy & Security → Local Network.")
+        case .error(let message):
+            Text(message)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func connectionPlaceholder(
+        _ message: String,
+        showsProgress: Bool,
+        actionTitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    if showsProgress { ProgressView().controlSize(.small) }
+                    Text(message)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Button(actionTitle, action: action)
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: padHeight.points + 38)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+
+            HStack(spacing: 8) {
+                RemoteKeyFace(symbol: "playpause", height: 38)
+                    .modifier(RemoteKeySurface())
+                RemoteKeyFace(symbol: "chevron.backward", height: 44, symbolSize: 19)
+                    .modifier(RemoteKeySurface(isProminent: true))
+                    .frame(width: 96)
+                RemoteKeyFace(symbol: "tv", height: 38)
+                    .modifier(RemoteKeySurface())
+            }
+            .opacity(0.25)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var header: some View {
+        let controlHeight: CGFloat = 36
+
+        return HStack(spacing: 8) {
+            Button {
+                remote.toggleMute()
+            } label: {
+                RemoteKeyFace(symbol: "speaker.slash", height: controlHeight)
+                    .frame(width: controlHeight)
+            }
+            .buttonStyle(RemoteKeyButtonStyle())
+            .disabled(!isConnected || !remote.mrpManager.isConnected)
+            .accessibilityLabel("Mute or unmute")
+            .help("Mute or unmute")
+
+            Menu {
+                ForEach(remote.discoveredDevices.sorted {
+                    $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }) { device in
+                    Button {
+                        guard remote.connectedDeviceID != device.id || !isConnected else { return }
+                        connect(to: device)
+                    } label: {
+                        if remote.connectedDeviceID == device.id {
+                            Label(device.name, systemImage: "checkmark")
+                        } else {
+                            Text(device.name)
+                        }
+                    }
+                }
+
+                if !remote.discoveredDevices.isEmpty { Divider() }
+
+                Button("Refresh Devices", action: appDelegate.refreshDiscovery)
+
+                if remote.connectedDeviceID != nil {
+                    Button("Disconnect", action: disconnectAndScan)
+                }
+
+                if let target = forgetTarget {
+                    Button("Forget Apple TV…", role: .destructive) {
+                        confirmForgetting(id: target.id, name: target.name)
+                    }
+                    .disabled(remote.connectionStatus == .pairing)
+                }
+
+                Divider()
+
+                settingsMenu
+
+                #if DEBUG
+                Divider()
+                Button(showsPlaybackDiagnostics ? "Hide Playback Diagnostics" : "Show Playback Diagnostics") {
+                    showsPlaybackDiagnostics.toggle()
+                }
+                .disabled(!isConnected)
+                #endif
+
+                Divider()
+
+                Button("Quit TV Remote", action: quitApp)
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "tv")
+                        .foregroundStyle(.secondary)
+                    Text(devicePickerTitle)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .padding(.leading, 6)
+                .frame(height: controlHeight)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.visible)
+            .frame(maxWidth: .infinity)
+            .frame(height: controlHeight)
+            .modifier(RemoteKeySurface(isProminent: true))
+            .accessibilityLabel("Apple TV")
+            .accessibilityValue(Text(devicePickerTitle))
+
+            TVPowerControl(remote: remote, size: controlHeight)
+        }
+    }
+
+    private var settingsMenu: some View {
+        Menu("Settings") {
+            Toggle(
+                "Launch at Login",
+                isOn: Binding(get: { loginItems.isEnabled }, set: loginItems.setEnabled)
+            )
+
+            if loginItems.status == .requiresApproval {
+                Button("Approve in Login Items…", action: loginItems.openSystemSettings)
+            } else if let loginItemError = loginItems.errorMessage {
+                Text("Couldn’t update Launch at Login")
+                    .help(loginItemError)
+                Button("Open Login Items…", action: loginItems.openSystemSettings)
+            }
+
+            Divider()
+            Toggle("Show Apps & Favorites", isOn: $showsAppsAndFavorites)
+            Toggle("Show Now Playing", isOn: $showsNowPlaying)
+
+            Divider()
+            Toggle("Keyboard Notifications", isOn: keyboardNotificationsEnabled)
+            if appDelegate.keyboardNotifications.isEnabled,
+               appDelegate.keyboardNotifications.needsSystemPermission {
+                Text("Allow TV Remote in System Settings → Notifications")
+            }
+
+            Divider()
+            Picker("Swipe Pad Hint", selection: $padHintVisibility) {
+                ForEach(PadHintVisibility.allCases, id: \.self) { option in
+                    Text(option.label).tag(option)
+                }
+            }
+            Picker("Swipe Sensitivity", selection: $swipeSensitivity) {
+                ForEach(SwipeSensitivity.allCases, id: \.self) { option in
+                    Text(option.label).tag(option)
+                }
+            }
+            Picker("Touch Area Height", selection: $padHeight) {
+                ForEach(PadHeight.allCases, id: \.self) { option in
+                    Text(option.label).tag(option)
+                }
+            }
+            Divider()
+            Toggle("Touchpad Click Highlight", isOn: $showsPadClickHighlight)
+            Toggle("Invert Horizontal Swipes", isOn: $invertsHorizontalSwipes)
+            Toggle("Invert Vertical Swipes", isOn: $invertsVerticalSwipes)
+        }
+    }
+
+    private var keyboardNotificationsEnabled: Binding<Bool> {
+        Binding(
+            get: { appDelegate.keyboardNotifications.isEnabled },
+            set: { appDelegate.keyboardNotifications.setEnabled($0) }
+        )
+    }
+
+    private var isConnected: Bool {
+        remote.connectionStatus == .connected
+    }
+
+    private var devicePickerTitle: String {
+        if let connectedName = remote.connectedDeviceName { return connectedName }
+        return preferredDeviceName.isEmpty ? "Choose an Apple TV" : preferredDeviceName
+    }
+
+    private var forgetTarget: (id: String, name: String)? {
+        let savedID = preferredDeviceID.isEmpty ? nil : preferredDeviceID
+        guard let id = remote.connectedDeviceID ?? remote.lastConnectedDeviceID ?? savedID else { return nil }
+        let name = remote.discoveredDevices.first { $0.id == id }?.name
+            ?? (id == preferredDeviceID && !preferredDeviceName.isEmpty ? preferredDeviceName : id)
+        return (id, name)
+    }
+
+    private func confirmForgetting(id: String, name: String) {
+        let alert = NSAlert()
+        alert.messageText = "Forget \(name)?"
+        alert.informativeText = "This removes the saved pairing from this Mac. Connecting again will require a new PIN."
+        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+        let forget = alert.addButton(withTitle: "Forget")
+        forget.keyEquivalent = ""
+        forget.hasDestructiveAction = true
+
+        NSApp.activate()
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+
+        do {
+            try remote.forgetPairing(for: id)
+            appDelegate.cancelRestore()
+            if preferredDeviceID == id {
+                preferredDeviceID = ""
+                preferredDeviceName = ""
+            }
+        } catch {
+            let failure = NSAlert()
+            failure.alertStyle = .warning
+            failure.messageText = "Couldn’t forget \(name)"
+            failure.informativeText = "Check that the login Keychain is unlocked, then try again."
+            failure.runModal()
+        }
+    }
+
+    private func connect(to device: AppleTVDevice) {
+        pairingWindow.dismiss()
+        textInputPanel.resetKeyboardFocus()
+        appDelegate.cancelRestore()
+        #if DEBUG
+        TVConnectionProbe.run(host: device.host, port: device.port)
+        #endif
+        remote.connect(to: device)
+    }
+
+    private func rememberConnectedDevice() {
+        guard let id = remote.connectedDeviceID,
+              let name = remote.connectedDeviceName else { return }
+        preferredDeviceID = id
+        preferredDeviceName = name
+    }
+
+    private func showPairingWindow() {
+        textInputPanel.dismiss()
+        pairingWindow.present(
+            deviceName: remote.connectedDeviceName,
+            remote: remote,
+            onCancel: disconnectAndScan,
+            onConnected: rememberConnectedDevice
+        )
+    }
+
+    private func quitApp() {
+        appDelegate.cancelRestore()
+        pairingWindow.dismiss()
+        textInputPanel.dismiss()
+        remote.stopScanning()
+        remote.disconnect()
+        NSApp.terminate(nil)
+    }
+
+    private func disconnectAndScan() {
+        textInputPanel.resetKeyboardFocus()
+        appDelegate.cancelRestore()
+        pairingWindow.dismiss()
+        remote.disconnect()
+        remote.stopScanning()
+        remote.startScanning()
+    }
+
+    private var textEditorPresentation: Binding<Bool> {
+        Binding(
+            get: { textInputPanel.isPresented },
+            set: { isPresented in
+                if isPresented {
+                    appDelegate.keyboardNotifications.clearNotification()
+                    textInputPanel.present(for: remote)
+                } else {
+                    textInputPanel.dismiss()
+                }
+            }
+        )
+    }
+
+    private var connectedControls: some View {
+        let playback = TVPlaybackControls(player: remote.mrpManager)
+
+        return Group {
+            VStack(spacing: 0) {
+                Text("Swipe to navigate · Click to select")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .opacity(showsPadHint ? 1 : 0)
+                    .accessibilityHidden(!showsPadHint)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, minHeight: padHeight.points, alignment: .bottomLeading)
+                    .overlay {
+                        RemotePad(
+                            sensitivity: swipeSensitivity.multiplier,
+                            showsClickHighlight: showsPadClickHighlight,
+                            invertsHorizontalSwipes: invertsHorizontalSwipes,
+                            invertsVerticalSwipes: invertsVerticalSwipes,
+                            onSelect: {
+                                markPadUsed()
+                                remote.pressButton(.select)
+                            },
+                            onTouchBegan: { remote.touchBegan() },
+                            onTouchMoved: { translation in
+                                if max(abs(translation.x), abs(translation.y)) >= 4 {
+                                    markPadUsed()
+                                }
+                                remote.touchMoved(translation: translation)
+                            },
+                            onTouchEnded: { translation, velocity in
+                                remote.touchEnded(translation: translation, velocity: velocity)
+                            }
+                        )
+                    }
+
+                TVPlaybackShortcuts(
+                    playback: playback,
+                    showsTextEditor: textEditorPresentation
+                )
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+
+            HStack(spacing: 8) {
+                control("Play or pause", symbol: "playpause") {
+                    remote.pressButton(.playPause)
+                }
+                BackControl(remote: remote)
+                    .frame(width: 96)
+                control("TV / Home", symbol: "tv") {
+                    remote.pressButton(.home)
+                }
+            }
+
+            if showsAppsAndFavorites {
+                TVAppLauncher(remote: remote)
+            }
+
+            if showsNowPlaying {
+                TVNowPlaying(playback: playback)
+            }
+
+            #if DEBUG
+            if showsPlaybackDiagnostics {
+                TVPlaybackDiagnostics(playback: playback)
+            }
+            #endif
+        }
+        .id(remote.connectedDeviceID)
+    }
+
+    private var showsPadHint: Bool {
+        switch padHintVisibility {
+        case .firstUse: !hasUsedRemotePad
+        case .always: true
+        case .never: false
+        }
+    }
+
+    private func markPadUsed() {
+        guard !hasUsedRemotePad else { return }
+        hasUsedRemotePad = true
+    }
+
+    private func control(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            RemoteKeyFace(symbol: symbol, height: 38)
+        }
+        .buttonStyle(RemoteKeyButtonStyle())
+        .accessibilityLabel(title)
+        .help(title)
+    }
+}
