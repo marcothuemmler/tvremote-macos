@@ -8,7 +8,6 @@ import ServiceManagement
 struct TVRemotePanel: View {
     @ObservedObject private var appDelegate: TVRemoteAppDelegate
     private let pairingWindow: TVPairingWindow
-    private let loginItems: LoginItemSettings
     @Binding private var showsPlaybackDiagnostics: Bool
 
     @AppStorage("appleTVRemoteNavigationMode") private var navigationMode = RemoteNavigationMode.touchpad
@@ -29,16 +28,15 @@ struct TVRemotePanel: View {
 
     private var remote: AppleTVManager { appDelegate.remote }
     private var textInputPanel: TVTextInputPanel { appDelegate.textInputPanel }
+    private var loginItems: LoginItemSettings { appDelegate.loginItems }
 
     init(
         appDelegate: TVRemoteAppDelegate,
         pairingWindow: TVPairingWindow,
-        loginItems: LoginItemSettings,
         showsPlaybackDiagnostics: Binding<Bool>
     ) {
         _appDelegate = ObservedObject(wrappedValue: appDelegate)
         self.pairingWindow = pairingWindow
-        self.loginItems = loginItems
         _showsPlaybackDiagnostics = showsPlaybackDiagnostics
     }
 
@@ -56,7 +54,6 @@ struct TVRemotePanel: View {
                 .allowsHitTesting(false)
         }
         .onAppear {
-            loginItems.refresh()
             appDelegate.restoreLegacySelectionIfNeeded()
         }
         .onChange(of: remote.connectionStatus, initial: true) { _, status in
@@ -74,7 +71,6 @@ struct TVRemotePanel: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { event in
             guard let window = event.object as? NSWindow,
                   window === textInputPanel.popoverWindow else { return }
-            loginItems.refresh()
             if isConnected { navigationFocused = true }
             appDelegate.keyboardNotifications.remoteBecameKey()
         }
@@ -267,6 +263,7 @@ struct TVRemotePanel: View {
                 "Launch at Login",
                 isOn: Binding(get: { loginItems.isEnabled }, set: loginItems.setEnabled)
             )
+            .disabled(!loginItems.canSetEnabled)
 
             if loginItems.status == .requiresApproval {
                 Button("Approve in Login Items…", action: loginItems.openSystemSettings)

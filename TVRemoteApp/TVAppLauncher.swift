@@ -49,10 +49,18 @@ struct TVAppLauncher: View {
     }
 
     private var favorites: [TVApp] {
-        favoriteIDs.compactMap { id in apps.first { $0.id == id } }
+        favorites(for: favoriteIDs)
     }
 
-    private var previewOrder: [TVApp] {
+    private func favorites(for ids: [String]) -> [TVApp] {
+        guard !ids.isEmpty else { return [] }
+        let namesByID = Dictionary(remote.installedApps, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { id in
+            namesByID[id].map { TVApp(id: id, name: $0) }
+        }
+    }
+
+    private func previewOrder(_ favorites: [TVApp]) -> [TVApp] {
         var order = favorites
         guard let drag = shelfDrag,
               let source = order.firstIndex(where: { $0.id == drag.appID }),
@@ -66,19 +74,22 @@ struct TVAppLauncher: View {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var matches: [TVApp] {
+    private func matchingApps(in apps: [TVApp]) -> [TVApp] {
         let term = searchTerm
         return term.isEmpty ? apps : apps.filter { $0.name.localizedStandardContains(term) }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let ids = favoriteIDs
+        let favorites = self.favorites(for: ids)
+
+        return VStack(alignment: .leading, spacing: 0) {
             Divider()
                 .padding(.bottom, 8)
-            compactShelf
+            compactShelf(favorites: favorites)
 
             AppDrawerHeight(progress: showsApps ? 1 : 0) {
-                appDrawer
+                appDrawer(pinnedIDs: Set(ids))
                     .padding(.top, 8)
                     .disabled(!showsApps)
             }
@@ -90,14 +101,12 @@ struct TVAppLauncher: View {
         }
         .onAppear {
             let store = favoriteStore
-            if store.needsMigration {
-                saveFavoriteIDs(store.legacyIDs)
-            }
+            if store.needsMigration { saveFavoriteIDs(store.legacyIDs) }
             remote.fetchApps()
         }
     }
 
-    private var compactShelf: some View {
+    private func compactShelf(favorites: [TVApp]) -> some View {
         HStack(spacing: 8) {
             if favorites.isEmpty {
                 emptyFavorites
@@ -106,8 +115,8 @@ struct TVAppLauncher: View {
                     ScrollView(.horizontal) {
                         // Keep the source tile mounted while its neighbors move.
                         HStack(spacing: tileSpacing) {
-                            ForEach(previewOrder) { app in
-                                favoriteTile(app).id(app.id)
+                            ForEach(previewOrder(favorites)) { app in
+                                favoriteTile(app, firstFavoriteID: favorites.first?.id).id(app.id)
                             }
                         }
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: shelfDrag?.targetIndex)
@@ -122,7 +131,7 @@ struct TVAppLauncher: View {
                     }
                     .coordinateSpace(name: "favoriteAppsShelf")
                     .scrollIndicators(.hidden)
-                    .mask { favoritesEdgeMask }
+                    .mask { favoritesEdgeMask(count: favorites.count) }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                         shelfWidth = width
                     }
@@ -142,7 +151,7 @@ struct TVAppLauncher: View {
                     }
                 }
                 .frame(height: shelfHeight)
-                .overlay(alignment: .topLeading) { draggedIcon }
+                .overlay(alignment: .topLeading) { draggedIcon(favorites: favorites) }
                 .accessibilityLabel("Favorite apps")
             }
 
@@ -195,11 +204,10 @@ struct TVAppLauncher: View {
         .foregroundStyle(.secondary)
     }
 
-    private var favoritesFadeWidth: CGFloat {
-        guard shelfWidth > 0, !favorites.isEmpty else { return 0 }
+    private func favoritesFadeWidth(count: Int) -> CGFloat {
+        guard shelfWidth > 0, count > 0 else { return 0 }
 
-        let count = CGFloat(favorites.count)
-        let contentWidth = count * tileWidth + (count - 1) * tileSpacing
+        let contentWidth = CGFloat(count) * tileWidth + CGFloat(count - 1) * tileSpacing
         let overflow = layoutDirection == .rightToLeft
             ? -shelfOriginX
             : shelfOriginX + contentWidth - shelfWidth
@@ -207,26 +215,29 @@ struct TVAppLauncher: View {
         return min(22, min(shelfWidth, max(0, overflow)))
     }
 
-    private var favoritesEdgeMask: some View {
-        HStack(spacing: 0) {
+    private func favoritesEdgeMask(count: Int) -> some View {
+        let fadeWidth = favoritesFadeWidth(count: count)
+        return HStack(spacing: 0) {
             Rectangle().fill(Color.black)
 
-            if favoritesFadeWidth > 0 {
+            if fadeWidth > 0 {
                 LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: favoritesFadeWidth)
+                    .frame(width: fadeWidth)
             }
         }
     }
 
-    private var appDrawer: some View {
+    private func appDrawer(pinnedIDs: Set<String>) -> some View {
         let closeOnEscape: (() -> Void)? = showsApps ? { closeApps() } : nil
+        let apps = self.apps
+        let matches = matchingApps(in: apps)
 
         return VStack(alignment: .leading, spacing: 8) {
             TextField("Search installed apps", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
                 .onSubmit {
-                    if !searchTerm.isEmpty, let app = matches.first { open(app) }
+                    if !searchTerm.isEmpty, let app = matchingApps(in: self.apps).first { open(app) }
                 }
 
             if apps.isEmpty {
@@ -238,7 +249,7 @@ struct TVAppLauncher: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(matches) { app in appRow(app) }
+                        ForEach(matches) { app in appRow(app, pinned: pinnedIDs.contains(app.id)) }
                     }
                 }
                 .frame(height: CGFloat(min(matches.count, 6)) * 32)
@@ -253,7 +264,7 @@ struct TVAppLauncher: View {
     }
 
     @ViewBuilder
-    private var draggedIcon: some View {
+    private func draggedIcon(favorites: [TVApp]) -> some View {
         if let drag = shelfDrag, shelfWidth > 0,
            favorites.contains(where: { $0.id == drag.appID }) {
             PinnedTVAppIcon(bundleID: drag.appID, artwork: appArtwork[drag.appID])
@@ -268,7 +279,7 @@ struct TVAppLauncher: View {
         }
     }
 
-    private func favoriteTile(_ app: TVApp) -> some View {
+    private func favoriteTile(_ app: TVApp, firstFavoriteID: String?) -> some View {
         ZStack {
             Color.clear
             VStack(spacing: 4) {
@@ -293,8 +304,8 @@ struct TVAppLauncher: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { open(app) }
         .contextMenu {
-            if let first = favorites.first, first.id != app.id {
-                Button("Move to Front") { _ = moveFavorite(app.id, onto: first.id) }
+            if let firstFavoriteID, firstFavoriteID != app.id {
+                Button("Move to Front") { _ = moveFavorite(app.id, onto: firstFavoriteID) }
             }
             Button("Unpin \(app.name)") { togglePin(app) }
         }
@@ -309,7 +320,7 @@ struct TVAppLauncher: View {
             }
             .onEnded { value in
                 let original = favorites
-                if let index = dropIndex(at: value.location), original.indices.contains(index) {
+                if let index = dropIndex(at: value.location, count: original.count), original.indices.contains(index) {
                     _ = moveFavorite(app.id, onto: original[index].id)
                 }
                 endShelfDrag()
@@ -323,13 +334,13 @@ struct TVAppLauncher: View {
     }
 
     private func updateDrag(appID: String, at location: CGPoint) {
+        let favorites = self.favorites
         guard let source = favorites.firstIndex(where: { $0.id == appID }) else { return }
-        let index = dropIndex(at: location) ?? shelfDrag?.targetIndex ?? source
+        let index = dropIndex(at: location, count: favorites.count) ?? shelfDrag?.targetIndex ?? source
         shelfDrag = ShelfDrag(appID: appID, location: location, targetIndex: index)
     }
 
-    private func dropIndex(at location: CGPoint) -> Int? {
-        let count = favorites.count
+    private func dropIndex(at location: CGPoint, count: Int) -> Int? {
         guard count > 0, shelfWidth > 0, location.x >= 0, location.x <= shelfWidth,
               location.y >= -8, location.y <= shelfHeight + 8 else { return nil }
 
@@ -345,7 +356,7 @@ struct TVAppLauncher: View {
               location.y >= 0, location.y <= shelfHeight else { return nil }
 
         let pitch = tileWidth + tileSpacing
-        let order = previewOrder
+        let order = previewOrder(favorites)
         let physical = layoutDirection == .rightToLeft ? Array(order.reversed()) : order
         let visible = physical.indices.filter { index in
             let left = shelfOriginX + CGFloat(index) * pitch
@@ -365,10 +376,8 @@ struct TVAppLauncher: View {
         return nil
     }
 
-    private func appRow(_ app: TVApp) -> some View {
-        let pinned = favoriteIDs.contains(app.id)
-
-        return HStack(spacing: 6) {
+    private func appRow(_ app: TVApp, pinned: Bool) -> some View {
+        HStack(spacing: 6) {
             Button {
                 open(app)
             } label: {
@@ -463,9 +472,9 @@ private struct AppDrawerHeight: Layout {
         subviews: Subviews,
         cache: inout ()
     ) -> CGSize {
-        guard let drawer = subviews.first else { return .zero }
+        guard progress > 0, let drawer = subviews.first else { return .zero }
         let expanded = drawer.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: expanded.width, height: expanded.height * min(max(progress, 0), 1))
+        return CGSize(width: expanded.width, height: expanded.height * min(progress, 1))
     }
 
     func placeSubviews(
@@ -474,6 +483,7 @@ private struct AppDrawerHeight: Layout {
         subviews: Subviews,
         cache: inout ()
     ) {
+        guard progress > 0 else { return }
         // Keep the drawer's contents at their natural size and clip from the bottom.
         subviews.first?.place(
             at: bounds.origin,

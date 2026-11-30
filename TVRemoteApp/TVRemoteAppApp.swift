@@ -5,7 +5,6 @@ import SwiftUI
 struct TVRemoteApp: App {
     @NSApplicationDelegateAdaptor(TVRemoteAppDelegate.self) private var appDelegate
     @State private var pairingWindow = TVPairingWindow()
-    @State private var loginItems = LoginItemSettings()
     @State private var showsPlaybackDiagnostics = false
 
     var body: some Scene {
@@ -13,7 +12,6 @@ struct TVRemoteApp: App {
             TVRemotePanel(
                 appDelegate: appDelegate,
                 pairingWindow: pairingWindow,
-                loginItems: loginItems,
                 showsPlaybackDiagnostics: $showsPlaybackDiagnostics
             )
         } label: {

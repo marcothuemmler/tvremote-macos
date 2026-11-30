@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		A94B8D8630BC4833001FCA84 /* ItsytvCore in Frameworks */ = {isa = PBXBuildFile; productRef = A94B8D8530BC4833001FCA84 /* ItsytvCore */; };
-		A94B8D8D30BC4E5B001FCA84 /* ItsytvCore in Frameworks */ = {isa = PBXBuildFile; productRef = A97053EC30BBBF0400684516 /* ItsytvCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,7 +63,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A94B8D8D30BC4E5B001FCA84 /* ItsytvCore in Frameworks */,
 				A94B8D8630BC4833001FCA84 /* ItsytvCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -133,7 +131,6 @@
 			);
 			name = TVRemoteApp;
 			packageProductDependencies = (
-				A97053EC30BBBF0400684516 /* ItsytvCore */,
 				A94B8D8530BC4833001FCA84 /* ItsytvCore */,
 			);
 			productName = TVRemoteApp;
@@ -433,6 +430,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_TEAM = WDQ5P264U5;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -461,6 +459,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = "non-global";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -516,10 +516,6 @@
 		A94B8D8530BC4833001FCA84 /* ItsytvCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A94B8D8430BC4833001FCA84 /* XCRemoteSwiftPackageReference "itsytv-core" */;
-			productName = ItsytvCore;
-		};
-		A97053EC30BBBF0400684516 /* ItsytvCore */ = {
-			isa = XCSwiftPackageProductDependency;
 			productName = ItsytvCore;
 		};
 /* End XCSwiftPackageProductDependency section */

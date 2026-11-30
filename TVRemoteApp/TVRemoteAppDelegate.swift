@@ -14,11 +14,13 @@ final class TVRemoteAppDelegate: NSObject, NSApplicationDelegate, ObservableObje
     let remote = AppleTVManager()
     let textInputPanel = TVTextInputPanel()
     let keyboardNotifications = TVKeyboardNotifications()
+    let loginItems = LoginItemSettings()
     @Published private(set) var restoreState = RestoreState.inactive
 
     private var restoreDeviceID: String?
     private var restoreTimeout: Task<Void, Never>?
     private var canRestoreLegacySelection = true
+    private var systemSettingsObserver: AnyCancellable?
 
     #if DEBUG
     private var isRunningUnitTests: Bool {
@@ -42,7 +44,15 @@ final class TVRemoteAppDelegate: NSObject, NSApplicationDelegate, ObservableObje
         #if DEBUG
         guard !isRunningUnitTests else { return }
         #endif
-        ItsytvCoreLog.verbose = true
+        loginItems.refresh()
+        systemSettingsObserver = NSWorkspace.shared.notificationCenter
+            .publisher(for: NSWorkspace.didDeactivateApplicationNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] notification in
+                let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard application?.bundleIdentifier == "com.apple.systempreferences" else { return }
+                self?.loginItems.refresh()
+            }
         remote.startScanning()
 
         if let deviceID = UserDefaults.standard.string(forKey: Self.preferredDeviceIDKey),

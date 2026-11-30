@@ -1,3 +1,4 @@
+import Dispatch
 import Foundation
 import Observation
 import ServiceManagement
@@ -5,15 +6,26 @@ import ServiceManagement
 @MainActor
 @Observable
 final class LoginItemSettings {
-    private(set) var status = SMAppService.mainApp.status
+    private(set) var status: SMAppService.Status?
     private(set) var errorMessage: String?
+    private var isUpdating = false
+    private let serviceQueue = DispatchQueue(label: "org.thuemmler.TVRemoteApp.LoginItemSettings", qos: .userInitiated)
 
     var isEnabled: Bool {
         status == .enabled || status == .requiresApproval
     }
 
+    var canSetEnabled: Bool {
+        status != nil && !isUpdating
+    }
+
     func refresh() {
-        status = SMAppService.mainApp.status
+        serviceQueue.async {
+            let status = SMAppService.mainApp.status
+            DispatchQueue.main.async {
+                self.status = status
+            }
+        }
     }
 
     func openSystemSettings() {
@@ -21,21 +33,34 @@ final class LoginItemSettings {
     }
 
     func setEnabled(_ enabled: Bool) {
-        let service = SMAppService.mainApp
+        guard canSetEnabled else { return }
+        isUpdating = true
         errorMessage = nil
-        defer { status = service.status }
 
-        let alreadyRegistered = service.status == .enabled || service.status == .requiresApproval
-        guard enabled != alreadyRegistered else { return }
+        serviceQueue.async {
+            let service = SMAppService.mainApp
+            var status = service.status
+            let alreadyRegistered = status == .enabled || status == .requiresApproval
+            var errorMessage: String?
 
-        do {
-            if enabled {
-                try service.register()
-            } else {
-                try service.unregister()
+            if enabled != alreadyRegistered {
+                do {
+                    if enabled {
+                        try service.register()
+                    } else {
+                        try service.unregister()
+                    }
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+                status = service.status
             }
-        } catch {
-            errorMessage = error.localizedDescription
+
+            DispatchQueue.main.async { [status, errorMessage] in
+                self.status = status
+                self.errorMessage = errorMessage
+                self.isUpdating = false
+            }
         }
     }
 }
