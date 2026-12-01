@@ -23,6 +23,7 @@
 
 /* Begin PBXFileReference section */
 		7B9401556A7B465F8C912002 /* TVRemoteAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TVRemoteAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A90C066D30BF758B00A62B0E /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		A9C5007B30BB74ED0004FC51 /* TVRemoteApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TVRemoteApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A9EDF6D830BF5ED100B8EC05 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -75,6 +76,7 @@
 		A9C5007230BB74ED0004FC51 = {
 			isa = PBXGroup;
 			children = (
+				A90C066D30BF758B00A62B0E /* Signing.xcconfig */,
 				A9C5007D30BB74ED0004FC51 /* TVRemoteApp */,
 				7B9401556A7B465F8C912003 /* TVRemoteAppTests */,
 				A9C5007C30BB74ED0004FC51 /* Products */,
@@ -231,7 +233,6 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = WDQ5P264U5;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -250,7 +251,6 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = WDQ5P264U5;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -266,6 +266,7 @@
 		};
 		A9C5008430BB74F00004FC51 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A90C066D30BF758B00A62B0E /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -330,6 +331,7 @@
 		};
 		A9C5008530BB74F00004FC51 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A90C066D30BF758B00A62B0E /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -392,7 +394,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = WDQ5P264U5;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -437,7 +438,6 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEPLOYMENT_POSTPROCESSING = YES;
-				DEVELOPMENT_TEAM = WDQ5P264U5;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
