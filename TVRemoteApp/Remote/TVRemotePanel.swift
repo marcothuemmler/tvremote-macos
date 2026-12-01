@@ -369,9 +369,6 @@ struct TVRemotePanel: View {
         pairingWindow.dismiss()
         textInputPanel.resetKeyboardFocus()
         appDelegate.cancelRestore()
-        #if DEBUG
-        TVConnectionProbe.run(host: device.host, port: device.port)
-        #endif
         remote.connect(to: device)
     }
 
