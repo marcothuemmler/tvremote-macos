@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="TVRemoteApp/Assets.xcassets/AppIcon.appiconset/AppIcon-256.png" width="120" alt="TV Remote app icon">
+  <img src="AppIcon.icon/Assets/AppIcon-1024.png" width="120" alt="TV Remote app icon">
 </p>
 
 <h1 align="center">TV Remote for macOS</h1>
@@ -127,7 +127,14 @@ To check the downloaded DMG against its accompanying `.sha256` file, place both 
    ```
 
 3. Allow Xcode to resolve the Swift Package Manager dependencies.
-4. If signing requires attention, select your own development team under **Signing & Capabilities** for the relevant targets.
+4. Configure code signing if needed. The project uses the shared `Signing.xcconfig` configuration, which optionally includes a local `Signing.local.xcconfig` file. To use your own Apple Developer team, create `Signing.local.xcconfig` in the repository root with the following content:
+
+   ```xcconfig
+   DEVELOPMENT_TEAM = YOUR_TEAM_ID
+   ```
+
+   Replace `YOUR_TEAM_ID` with your Apple Developer Team ID. The local file is excluded from Git and should not be committed. If you prefer, you can configure signing for your own environment directly in Xcode instead.
+
 5. Select the `TVRemoteApp` scheme and **My Mac** as the destination, then press **⌘R** to build and run.
 
 ### Connect your Apple TV
@@ -199,14 +206,13 @@ The remote's settings let you tailor its appearance and behavior without leaving
 | Swiping does not work | Use a trackpad or precision-scrolling input device, or switch to **Directional Pad** in Settings. Ordinary mouse-wheel events may not provide the required gesture data. |
 | Keyboard navigation does not work | Make sure the remote is connected and click the touch surface or directional pad to restore navigation focus. |
 | Seeking or skipping is unavailable | The current media app may not advertise the required playback commands. |
-| Keyboard notifications do not appear | Enable Keyboard Notifications in the remote and allow notifications in macOS System Settings. |
+| Keyboard notifications do not appear | Enable Keyboard Notifications in the remote and allow notifications for TV Remote in **System Settings → Notifications**. If notifications were previously denied, enable them manually in System Settings. |
 | Launch at Login needs approval | Open **System Settings → General → Login Items & Extensions** and review the app's permissions. |
 
 Debug builds also expose playback diagnostics for investigating player capabilities and timing information.
 
 ## Known issues
 
-- Keyboard notifications may display a generic application icon instead of the TV Remote icon. Keyboard input and notification actions remain functional.
 - Preview builds are not notarized, and Keychain authorization may be requested again after an update.
 
 TV Remote is an early development preview. Feedback and bug reports are welcome through [GitHub Issues](https://github.com/marcothuemmler/tvremote-macos/issues).
@@ -216,21 +222,23 @@ TV Remote is an early development preview. Feedback and bug reports are welcome 
 The application uses SwiftUI for presentation, AppKit for precise gesture handling and native windows, and ItsytvCore for Apple TV communication. The core dependency is pinned to a specific revision of the [marcothuemmler/itsytv-core](https://github.com/marcothuemmler/itsytv-core) fork through Swift Package Manager.
 
 ```text
-TVRemoteApp/
+.
+├── AppIcon.icon/                 # Icon Composer application icon
+├── Signing.xcconfig              # Shared signing configuration
 ├── TVRemoteApp.xcodeproj/
 ├── TVRemoteApp/
-│   ├── Assets.xcassets/
-│   ├── Remote/                  # Remote panel, gestures, navigation, controls and discovery probe
-│   ├── Playback/                # Now Playing, commands and playback timeline
-│   ├── Keyboard/                # Text input panel and keyboard notifications
-│   ├── TVRemoteAppApp.swift     # Menu bar scene
+│   ├── Assets.xcassets/          # Menu bar and other image assets
+│   ├── Remote/                   # Remote panel, gestures, navigation and controls
+│   ├── Playback/                 # Now Playing, commands and playback timeline
+│   ├── Keyboard/                 # Text input panel and keyboard notifications
+│   ├── TVRemoteAppApp.swift      # Menu bar scene
 │   ├── TVRemoteAppDelegate.swift # Lifecycle and preferred-device restoration
-│   ├── TVAppLauncher.swift      # App browser and favorites shelf
-│   ├── TVFavoriteApps.swift    # Favorites persistence logic
-│   ├── TVPairingWindow.swift    # PIN pairing interface
-│   ├── TVPairingCode.swift      # PIN normalization
-│   └── LoginItemSettings.swift  # Launch at login
-└── TVRemoteAppTests/            # Swift Testing unit tests
+│   ├── TVAppLauncher.swift       # App browser and favorites shelf
+│   ├── TVFavoriteApps.swift      # Favorites persistence logic
+│   ├── TVPairingWindow.swift     # PIN pairing interface
+│   ├── TVPairingCode.swift       # PIN normalization
+│   └── LoginItemSettings.swift   # Launch at login
+└── TVRemoteAppTests/             # Swift Testing unit tests
 ```
 
 ### Run the tests
