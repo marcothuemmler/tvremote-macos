@@ -63,7 +63,7 @@ struct RemotePad: NSViewRepresentable {
             guard showsClickHighlight, isHighlighted else { return }
 
             NSColor.labelColor.withAlphaComponent(0.085).setFill()
-            NSBezierPath(roundedRect: bounds, xRadius: 14, yRadius: 14).fill()
+            NSBezierPath(rect: bounds).fill()
         }
 
         override func mouseDown(with event: NSEvent) {

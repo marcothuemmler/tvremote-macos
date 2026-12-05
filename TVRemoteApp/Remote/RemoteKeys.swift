@@ -7,10 +7,11 @@ struct RemoteKeyFace: View {
     let symbol: String
     let height: CGFloat
     var symbolSize: CGFloat = 16
+    var symbolWeight: Font.Weight = .medium
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: symbolSize, weight: .medium))
+            .font(.system(size: symbolSize, weight: symbolWeight))
             .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: symbol)
             .frame(maxWidth: .infinity)
@@ -18,9 +19,16 @@ struct RemoteKeyFace: View {
     }
 }
 
-struct RemoteKeySurface: ViewModifier {
-    var isPressed = false
-    var isProminent = false
+struct RemoteKeySurface<Outline: InsettableShape>: ViewModifier {
+    let isPressed: Bool
+    let isProminent: Bool
+    let shape: Outline
+
+    init(isPressed: Bool = false, isProminent: Bool = false, shape: Outline = Capsule()) {
+        self.isPressed = isPressed
+        self.isProminent = isProminent
+        self.shape = shape
+    }
 
     func body(content: Content) -> some View {
         let idleOpacity = isProminent ? 0.13 : 0.08
@@ -28,23 +36,28 @@ struct RemoteKeySurface: ViewModifier {
         content
             .background(
                 Color.primary.opacity(isPressed ? 0.20 : idleOpacity),
-                in: Capsule()
+                in: shape
             )
             .overlay {
-                Capsule()
+                shape
                     .strokeBorder(Color.primary.opacity(isProminent ? 0.17 : 0.10), lineWidth: 1)
                     .allowsHitTesting(false)
             }
-            .contentShape(Capsule())
+            .contentShape(shape)
     }
 }
 
-struct RemoteKeyButtonStyle: ButtonStyle {
+struct RemoteKeyButtonStyle<Outline: InsettableShape>: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    let shape: Outline
+
+    init(shape: Outline = Capsule()) {
+        self.shape = shape
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .modifier(RemoteKeySurface(isPressed: configuration.isPressed))
+            .modifier(RemoteKeySurface(isPressed: configuration.isPressed, shape: shape))
             .opacity(isEnabled ? 1 : 0.4)
     }
 }
@@ -115,11 +128,16 @@ struct TVPowerControl: View {
 }
 
 struct BackControl: View {
+    @Environment(\.isEnabled) private var isEnabled
+
     let remote: AppleTVManager
 
     var body: some View {
-        RemoteKeyFace(symbol: "chevron.backward", height: 44, symbolSize: 19)
-            .modifier(RemoteKeySurface(isProminent: true))
+        let diameter: CGFloat = 68
+
+        RemoteKeyFace(symbol: "chevron.backward", height: diameter, symbolSize: 24, symbolWeight: .regular)
+            .frame(width: diameter)
+            .modifier(RemoteKeySurface(isProminent: true, shape: Circle()))
             .gesture(
                 LongPressGesture(minimumDuration: 0.45)
                     .exclusively(before: TapGesture())
@@ -139,5 +157,6 @@ struct BackControl: View {
                 remote.pressButton(.menu, action: .hold)
             }
             .help("Back · Hold for Home Screen")
+            .opacity(isEnabled ? 1 : 0.4)
     }
 }

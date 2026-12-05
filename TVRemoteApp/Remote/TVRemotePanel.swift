@@ -12,8 +12,9 @@ struct TVRemotePanel: View {
 
     @AppStorage("appleTVRemoteNavigationMode") private var navigationMode = RemoteNavigationMode.touchpad
     @FocusState private var navigationFocused: Bool
+    @State private var showsKeyboardNavigationFocus = false
     @State private var keyboardInput = RemoteKeyboardInput()
-    @State private var keyboardShortcutMonitor: Any?
+    @State private var keyboardEventMonitor: Any?
     @State private var pendingPlaybackToggle: PendingPlaybackToggle?
 
     @AppStorage("appleTVRemoteShowsAppsAndFavorites") private var showsAppsAndFavorites = true
@@ -32,6 +33,8 @@ struct TVRemotePanel: View {
     private var textInputPanel: TVTextInputPanel { appDelegate.textInputPanel }
     private var loginItems: LoginItemSettings { appDelegate.loginItems }
     private var playback: TVPlaybackControls { TVPlaybackControls(remote: remote) }
+    private let navigationShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+    private let primarySideButtonDiameter: CGFloat = 52
 
     private struct PendingPlaybackToggle: Identifiable {
         let id = UUID()
@@ -63,10 +66,10 @@ struct TVRemotePanel: View {
         }
         .onAppear {
             appDelegate.restoreLegacySelectionIfNeeded()
-            if keyboardShortcutMonitor == nil {
-                keyboardShortcutMonitor = NSEvent.addLocalMonitorForEvents(
+            if keyboardEventMonitor == nil {
+                keyboardEventMonitor = NSEvent.addLocalMonitorForEvents(
                     matching: .keyDown,
-                    handler: handleKeyboardShortcut
+                    handler: handleKeyboardEvent
                 )
             }
         }
@@ -94,10 +97,14 @@ struct TVRemotePanel: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { event in
             guard let window = event.object as? NSWindow,
                   window === textInputPanel.popoverWindow else { return }
+            showsKeyboardNavigationFocus = false
             keyboardInput.releaseAll(remote: remote)
         }
         .onChange(of: navigationFocused) { _, focused in
-            if !focused { keyboardInput.releaseAll(remote: remote) }
+            if !focused {
+                showsKeyboardNavigationFocus = false
+                keyboardInput.releaseAll(remote: remote)
+            }
         }
         .onChange(of: navigationMode) { _, _ in
             keyboardInput.releaseAll(remote: remote)
@@ -118,9 +125,9 @@ struct TVRemotePanel: View {
             await reconcilePlaybackToggle()
         }
         .onDisappear {
-            if let keyboardShortcutMonitor {
-                NSEvent.removeMonitor(keyboardShortcutMonitor)
-                self.keyboardShortcutMonitor = nil
+            if let keyboardEventMonitor {
+                NSEvent.removeMonitor(keyboardEventMonitor)
+                self.keyboardEventMonitor = nil
             }
             keyboardInput.releaseAll(remote: remote)
             pendingPlaybackToggle = nil
@@ -192,17 +199,10 @@ struct TVRemotePanel: View {
             .frame(height: padHeight.points + 38)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
 
-            HStack(spacing: 8) {
-                RemoteKeyFace(symbol: "playpause", height: 38)
-                    .modifier(RemoteKeySurface())
-                RemoteKeyFace(symbol: "chevron.backward", height: 44, symbolSize: 19)
-                    .modifier(RemoteKeySurface(isProminent: true))
-                    .frame(width: 96)
-                RemoteKeyFace(symbol: "tv", height: 38)
-                    .modifier(RemoteKeySurface())
-            }
-            .opacity(0.25)
-            .accessibilityHidden(true)
+            primaryControls
+                .disabled(true)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 
@@ -448,9 +448,16 @@ struct TVRemotePanel: View {
         )
     }
 
-    // The device menu's shortcut is only available while the menu is open.
-    private func handleKeyboardShortcut(_ event: NSEvent) -> NSEvent? {
-        textInputPanel.handleRemoteKeyboardShortcut(
+    private func handleKeyboardEvent(_ event: NSEvent) -> NSEvent? {
+        if isConnected, textInputPanel.isRemoteKey, event.window === textInputPanel.popoverWindow,
+           let characters = event.charactersIgnoringModifiers,
+           characters == "\t" || characters == "\u{19}",
+           event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
+            showsKeyboardNavigationFocus = true
+        }
+
+        // The device menu's shortcut is only available while the menu is open.
+        return textInputPanel.handleRemoteKeyboardShortcut(
             event,
             for: remote,
             beforePresent: appDelegate.keyboardNotifications.clearNotification
@@ -459,7 +466,6 @@ struct TVRemotePanel: View {
 
     private var connectedControls: some View {
         let showsJumpButtons = pendingPlaybackToggle?.isPlaying ?? playback.jumpButtonVisibility.showsButtons
-        let keyboardAvailable = remote.keyboardFocused
 
         return Group {
             VStack(spacing: 0) {
@@ -468,47 +474,39 @@ struct TVRemotePanel: View {
                     .focused($navigationFocused)
                     .focusEffectDisabled()
                     .overlay {
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(Color.primary.opacity(navigationFocused ? 0.16 : 0), lineWidth: 1)
-                            .padding(3)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                        if navigationFocused && showsKeyboardNavigationFocus {
+                            navigationShape.inset(by: 3)
+                                .strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
                     }
                     .onKeyPress(keys: RemoteKeyboardMapping.keys, phases: .all) { press in
                         guard navigationFocused, textInputPanel.isRemoteKey,
                               !textInputPanel.isPresented else { return .ignored }
-                        return keyboardInput.handle(press, remote: remote, onPlaybackToggle: playbackToggleRequested)
+                        let result = keyboardInput.handle(press, remote: remote, onPlaybackToggle: playbackToggleRequested)
+                        if press.phase == .down && result == .handled {
+                            showsKeyboardNavigationFocus = true
+                        }
+                        return result
                     }
                     .onAppear {
                         if textInputPanel.isRemoteKey { navigationFocused = true }
                     }
 
                 TVPlaybackShortcuts(playback: playback, showsButtons: showsJumpButtons)
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
             }
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
-
-            HStack(spacing: 8) {
-                control(
-                    keyboardAvailable ? "Open Apple TV keyboard" : "Play or pause",
-                    symbol: keyboardAvailable ? "keyboard" : "playpause"
-                ) {
-                    if keyboardAvailable {
-                        showTextEditor()
-                    } else {
-                        remote.pressButton(.playPause)
-                        playbackToggleRequested()
+            .background {
+                ZStack {
+                    navigationShape.fill(.quaternary)
+                    if navigationMode == .touchpad {
+                        touchpadInput
+                            .clipShape(navigationShape)
                     }
                 }
-
-                BackControl(remote: remote)
-                    .frame(width: 96)
-
-                control("TV / Home", symbol: "tv") {
-                    remote.pressButton(.home)
-                }
             }
+
+            primaryControls
 
             if showsAppsAndFavorites {
                 TVAppLauncher(remote: remote)
@@ -525,6 +523,34 @@ struct TVRemotePanel: View {
             #endif
         }
         .id(remote.connectedDeviceID)
+    }
+
+    private var primaryControls: some View {
+        let keyboardAvailable = isConnected && remote.keyboardFocused
+
+        return HStack(spacing: 0) {
+            control(
+                keyboardAvailable ? "Open Apple TV keyboard" : "Play or pause",
+                symbol: keyboardAvailable ? "keyboard" : "playpause"
+            ) {
+                if keyboardAvailable {
+                    showTextEditor()
+                } else {
+                    remote.pressButton(.playPause)
+                    playbackToggleRequested()
+                }
+            }
+
+            Spacer(minLength: 12)
+            BackControl(remote: remote)
+            Spacer(minLength: 12)
+
+            control("TV / Home", symbol: "tv") {
+                remote.pressButton(.home)
+            }
+        }
+        .padding(.horizontal, TVPlaybackShortcuts.sideButtonCenterInset - primarySideButtonDiameter / 2)
+        .padding(.top, 6)
     }
 
     private func playbackToggleRequested() {
@@ -551,41 +577,49 @@ struct TVRemotePanel: View {
     private var navigationArea: some View {
         switch navigationMode {
         case .directional:
-            RemoteDirectionalPad(remote: remote, height: padHeight.points) {
-                navigationFocused = true
-            }
+            RemoteDirectionalPad(remote: remote, height: padHeight.points, onInteraction: focusNavigationFromPointer)
         case .touchpad:
             Text("Swipe to navigate · Click to select")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .opacity(showsPadHint ? 1 : 0)
                 .accessibilityHidden(!showsPadHint)
+                .allowsHitTesting(false)
                 .padding(12)
                 .frame(maxWidth: .infinity, minHeight: padHeight.points, alignment: .bottomLeading)
-                .overlay {
-                    RemotePad(
-                        sensitivity: swipeSensitivity.multiplier,
-                        showsClickHighlight: showsPadClickHighlight,
-                        invertsHorizontalSwipes: invertsHorizontalSwipes,
-                        invertsVerticalSwipes: invertsVerticalSwipes,
-                        onSelect: {
-                            navigationFocused = true
-                            markPadUsed()
-                            remote.pressButton(.select)
-                        },
-                        onTouchBegan: { remote.touchBegan() },
-                        onTouchMoved: { translation in
-                            if max(abs(translation.x), abs(translation.y)) >= 4 {
-                                markPadUsed()
-                            }
-                            remote.touchMoved(translation: translation)
-                        },
-                        onTouchEnded: { translation, velocity in
-                            remote.touchEnded(translation: translation, velocity: velocity)
-                        }
-                    )
-                }
         }
+    }
+
+    private var touchpadInput: some View {
+        RemotePad(
+            sensitivity: swipeSensitivity.multiplier,
+            showsClickHighlight: showsPadClickHighlight,
+            invertsHorizontalSwipes: invertsHorizontalSwipes,
+            invertsVerticalSwipes: invertsVerticalSwipes,
+            onSelect: {
+                focusNavigationFromPointer()
+                markPadUsed()
+                remote.pressButton(.select)
+            },
+            onTouchBegan: {
+                showsKeyboardNavigationFocus = false
+                remote.touchBegan()
+            },
+            onTouchMoved: { translation in
+                if max(abs(translation.x), abs(translation.y)) >= 4 {
+                    markPadUsed()
+                }
+                remote.touchMoved(translation: translation)
+            },
+            onTouchEnded: { translation, velocity in
+                remote.touchEnded(translation: translation, velocity: velocity)
+            }
+        )
+    }
+
+    private func focusNavigationFromPointer() {
+        showsKeyboardNavigationFocus = false
+        navigationFocused = true
     }
 
     private var showsPadHint: Bool {
@@ -603,9 +637,10 @@ struct TVRemotePanel: View {
 
     private func control(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            RemoteKeyFace(symbol: symbol, height: 38)
+            RemoteKeyFace(symbol: symbol, height: primarySideButtonDiameter, symbolSize: 14, symbolWeight: .regular)
+                .frame(width: primarySideButtonDiameter)
         }
-        .buttonStyle(RemoteKeyButtonStyle())
+        .buttonStyle(RemoteKeyButtonStyle(shape: Circle()))
         .accessibilityLabel(title)
         .help(title)
     }

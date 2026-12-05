@@ -3,16 +3,21 @@ import SwiftUI
 import ItsytvCore
 
 struct TVPlaybackShortcuts: View {
+    static let sideButtonCenterInset: CGFloat = 32
+    private static let buttonWidth: CGFloat = 44
+
     let playback: TVPlaybackControls
     let showsButtons: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             if showsButtons {
                 shortcut("Rewind 10 seconds", symbol: "gobackward.10") {
                     playback.jump(.backward)
                 }
                 .disabled(!playback.canJump(.backward))
+
+                Spacer(minLength: 0)
 
                 shortcut("Forward 10 seconds", symbol: "goforward.10") {
                     playback.jump(.forward)
@@ -20,8 +25,10 @@ struct TVPlaybackShortcuts: View {
                 .disabled(!playback.canJump(.forward))
             }
         }
+        .padding(.horizontal, Self.sideButtonCenterInset - Self.buttonWidth / 2)
         .frame(maxWidth: .infinity)
-        .frame(height: 30)
+        // Keep the pad and the controls below it stationary when the icons are hidden.
+        .frame(height: 44, alignment: .top)
     }
 
     private func shortcut(
@@ -31,9 +38,8 @@ struct TVPlaybackShortcuts: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .medium))
-                .frame(maxWidth: .infinity)
-                .frame(height: 30)
+                .font(.system(size: 20, weight: .medium))
+                .frame(width: Self.buttonWidth, height: 36)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
