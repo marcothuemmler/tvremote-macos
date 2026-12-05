@@ -583,10 +583,25 @@ struct TVRemotePanel: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .opacity(showsPadHint ? 1 : 0)
-                .accessibilityHidden(!showsPadHint)
-                .allowsHitTesting(false)
+                .accessibilityHidden(true)
                 .padding(12)
                 .frame(maxWidth: .infinity, minHeight: padHeight.points, alignment: .bottomLeading)
+                .overlay {
+                    Color.clear
+                        .contentShape(.accessibility, Rectangle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Touchpad")
+                        .accessibilityHint("Select")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { remote.pressButton(.select) }
+                        .accessibilityActions {
+                            Button("Up") { remote.pressButton(.up) }
+                            Button("Right") { remote.pressButton(.right) }
+                            Button("Down") { remote.pressButton(.down) }
+                            Button("Left") { remote.pressButton(.left) }
+                        }
+                }
+                .allowsHitTesting(false)
         }
     }
 
