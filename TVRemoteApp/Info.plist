@@ -6,5 +6,7 @@
 	<array>
 		<string>_companion-link._tcp</string>
 	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Find and control your Apple TV on your local network.</string>
 </dict>
 </plist>

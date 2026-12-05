@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct TVDevicePicker<MenuContent: View>: View {
-    let title: String
+    let title: Text
     let height: CGFloat
     @ViewBuilder let menuContent: () -> MenuContent
 
@@ -20,7 +20,7 @@ struct TVDevicePicker<MenuContent: View>: View {
                     .frame(width: 22)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text(title)
+                title
                     .fontWeight(.semibold)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -44,7 +44,7 @@ struct TVDevicePicker<MenuContent: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Apple TV")
-        .accessibilityValue(Text(title))
+        .accessibilityValue(title)
     }
 
     private var openChevronAngle: Double {
@@ -54,7 +54,8 @@ struct TVDevicePicker<MenuContent: View>: View {
     private func showMenu() {
         guard anchor.window != nil, !isMenuOpen else { return }
 
-        let menu = NSHostingMenu(rootView: menuContent())
+        // The standalone AppKit menu does not inherit the SwiftUI locale.
+        let menu = NSHostingMenu(rootView: menuContent().environment(\.locale, .current))
         isMenuOpen = true
         defer { isMenuOpen = false }
         // AppKit tracks the menu until an item is selected or the menu is dismissed.

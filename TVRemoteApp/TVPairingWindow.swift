@@ -28,7 +28,7 @@ final class TVPairingWindow: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        let title = remote == nil ? "Pairing Preview" : "Pair Apple TV"
+        let title = remote == nil ? String(localized: "Pairing Preview") : String(localized: "Pair Apple TV")
         window.title = deviceName.map { "\(title) · \($0)" } ?? title
         window.isOpaque = false
         window.backgroundColor = .clear
@@ -119,21 +119,21 @@ private struct TVPairingPrompt: View {
         )
     }
 
-    private var failure: String? {
+    private var failure: Text? {
         switch remote?.connectionStatus {
-        case .error(let message): return message
-        case .disconnected: return "The connection to Apple TV closed. Select the TV again to retry."
-        case .localNetworkDenied: return "Allow TV Remote under System Settings → Privacy & Security → Local Network."
-        default: return nil
+        case .error(let message): Text(verbatim: message)
+        case .disconnected: Text("The connection to Apple TV closed. Select the TV again to retry.")
+        case .localNetworkDenied: Text("Allow TV Remote under System Settings → Privacy & Security → Local Network.")
+        default: nil
         }
     }
 
-    private var heading: String {
-        if failure != nil { return "Couldn’t Pair" }
+    private var heading: Text {
+        if failure != nil { return Text("Couldn’t Pair") }
 
         guard let name = deviceName?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !name.isEmpty else { return "Pair Apple TV" }
-        return "Pair \(name)"
+              !name.isEmpty else { return Text("Pair Apple TV") }
+        return Text("Pair \(name)", comment: "The placeholder is the Apple TV device name.")
     }
 
     var body: some View {
@@ -141,16 +141,16 @@ private struct TVPairingPrompt: View {
 
         VStack(spacing: 12) {
             VStack(spacing: 4) {
-                Text(heading)
+                heading
                     .font(.headline)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
 
-                Text(failure ?? "Enter the code shown on your TV.")
+                (failure ?? Text("Enter the code shown on your TV."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(failure == nil ? 1 : 3)
+                    .lineLimit(failure == nil ? 2 : 3)
             }
 
             if let failure {
@@ -212,7 +212,9 @@ private struct TVPairingPrompt: View {
 
             // The boxes mirror one edit field so paste and deletion work across the PIN.
             // Keep the editor title and prompt empty. VoiceOver gets its label separately.
-            TextField("", text: digitsOnly, prompt: Text(verbatim: ""))
+            TextField(text: digitsOnly, prompt: Text(verbatim: "")) {
+                Text(verbatim: "")
+            }
                 .textFieldStyle(.plain)
                 .foregroundStyle(Color.clear)
                 .tint(.clear)

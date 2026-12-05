@@ -5,7 +5,7 @@ enum PadHintVisibility: String, CaseIterable {
     case always
     case never
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .firstUse: "First Use"
         case .always: "Always Visible"
@@ -19,7 +19,7 @@ enum SwipeSensitivity: String, CaseIterable {
     case standard
     case fast
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .slow: "Slow"
         case .standard: "Standard"
@@ -41,7 +41,7 @@ enum PadHeight: String, CaseIterable {
     case standard
     case tall
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .compact: "Compact"
         case .standard: "Standard"

@@ -32,7 +32,7 @@ struct TVPlaybackShortcuts: View {
     }
 
     private func shortcut(
-        _ title: String,
+        _ title: LocalizedStringResource,
         symbol: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -321,7 +321,9 @@ struct TVPlaybackDiagnostics: View {
                     LabeledContent("Reported position", value: seconds(item.elapsedTime))
                     LabeledContent("Estimated position", value: seconds(playback.position(for: item, at: .now)))
                     LabeledContent("Playback rate", value: item.playbackRate.formatted())
-                    LabeledContent("Artwork", value: (item.artworkData?.isEmpty == false) ? "Received" : "Unavailable")
+                    LabeledContent("Artwork") {
+                        Text(item.artworkData?.isEmpty == false ? "Received" : "Unavailable")
+                    }
                     LabeledContent("Seek command", value: seekStatus)
                 }
 
@@ -339,29 +341,31 @@ struct TVPlaybackDiagnostics: View {
     }
 
     private var seekStatus: String {
-        if player.supportedCommands.contains(.seekToPlaybackPosition) { return "Reported" }
-        return player.supportedCommands.isEmpty ? "No commands reported" : "Not reported"
+        if player.supportedCommands.contains(.seekToPlaybackPosition) { return String(localized: "Reported") }
+        return player.supportedCommands.isEmpty
+            ? String(localized: "No commands reported")
+            : String(localized: "Not reported")
     }
 
     private var sliderStatus: String {
-        guard player.isConnected else { return "The playback connection is unavailable." }
-        guard let item = player.nowPlaying else { return "No playback item reported." }
-        guard let title = item.title, !title.isEmpty else { return "No playback title reported." }
+        guard player.isConnected else { return String(localized: "The playback connection is unavailable.") }
+        guard let item = player.nowPlaying else { return String(localized: "No playback item reported.") }
+        guard let title = item.title, !title.isEmpty else { return String(localized: "No playback title reported.") }
         guard let duration = item.duration, duration.isFinite, duration > 0 else {
-            return "The player hasn’t reported a finite duration."
+            return String(localized: "The player hasn’t reported a finite duration.")
         }
         guard let elapsed = item.elapsedTime, elapsed.isFinite, elapsed >= 0 else {
-            return "The player hasn’t reported a playback position."
+            return String(localized: "The player hasn’t reported a playback position.")
         }
-        guard playback.currentItem != nil else { return "The player reports playback at the end." }
+        guard playback.currentItem != nil else { return String(localized: "The player reports playback at the end.") }
         return playback.canSeek(in: item)
-            ? "Scrubbing is available."
-            : "Timing is available. The player hasn’t advertised seeking."
+            ? String(localized: "Scrubbing is available.")
+            : String(localized: "Timing is available. The player hasn’t advertised seeking.")
     }
 
     private func seconds(_ value: TimeInterval?) -> String {
-        guard let value, value.isFinite else { return "Unavailable" }
-        return "\(value.formatted(.number.precision(.fractionLength(1)))) s"
+        guard let value, value.isFinite else { return String(localized: "Unavailable") }
+        return String(localized: "\(value.formatted(.number.precision(.fractionLength(1)))) s")
     }
 }
 #endif

@@ -89,7 +89,7 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
             defer: false
         )
         let deviceName = remote.connectedDeviceName ?? "Apple TV"
-        panel.title = "Apple TV Keyboard · \(deviceName)"
+        panel.title = String(localized: "Apple TV Keyboard · \(deviceName)", comment: "The placeholder is the Apple TV device name.")
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -272,8 +272,8 @@ private struct TVKeyboardTextField: NSViewRepresentable {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 19)
-        field.placeholderString = "Type on Apple TV"
-        field.setAccessibilityLabel("Type on \(deviceName)")
+        field.placeholderString = String(localized: "Type on Apple TV")
+        field.setAccessibilityLabel(String(localized: "Type on \(deviceName)", comment: "The placeholder is the Apple TV device name."))
         return field
     }
 

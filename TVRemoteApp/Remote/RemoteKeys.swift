@@ -70,7 +70,7 @@ struct TVPowerControl: View {
 
     private var canSleep: Bool { remote.connectionStatus == .connected }
     private var canUsePower: Bool { canSleep || remote.lastConnectedDeviceID != nil }
-    private var powerHelp: String {
+    private var powerHelp: LocalizedStringResource {
         canSleep ? "Open Control Center on Apple TV. Hold to sleep." : "Wake Apple TV"
     }
 

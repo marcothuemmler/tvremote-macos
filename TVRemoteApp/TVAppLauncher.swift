@@ -394,7 +394,8 @@ struct TVAppLauncher: View {
             } label: {
                 Label(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.fill" : "pin")
                     .font(.caption)
-                    .frame(width: 58, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: 58, alignment: .trailing)
                     .frame(height: 28)
                     .contentShape(Rectangle())
             }

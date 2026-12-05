@@ -29,7 +29,11 @@ final class TVKeyboardNotifications: NSObject, UNUserNotificationCenterDelegate 
         self.remote = remote
         self.panel = panel
 
-        let type = UNNotificationAction(identifier: Self.typeActionID, title: "Open Keyboard", options: [.foreground])
+        let type = UNNotificationAction(
+            identifier: Self.typeActionID,
+            title: String(localized: "Open Keyboard"),
+            options: [.foreground]
+        )
         let category = UNNotificationCategory(
             identifier: Self.categoryID, actions: [type], intentIdentifiers: [], options: []
         )
@@ -128,7 +132,7 @@ final class TVKeyboardNotifications: NSObject, UNUserNotificationCenterDelegate 
             }
 
             let content = UNMutableNotificationContent()
-            content.title = "Type on Apple TV"
+            content.title = String(localized: "Type on Apple TV")
             if let name = deviceName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
                 content.body = name
             }

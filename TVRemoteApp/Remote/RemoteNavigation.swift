@@ -5,7 +5,7 @@ import ItsytvCore
 enum RemoteNavigationMode: String, CaseIterable {
     case touchpad, directional
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .touchpad: "Touchpad"
         case .directional: "Directional Pad"
@@ -86,7 +86,7 @@ struct RemoteDirectionalPad: View {
         .frame(height: height)
     }
 
-    private func direction(_ button: CompanionButton, _ symbol: String, _ title: String,
+    private func direction(_ button: CompanionButton, _ symbol: String, _ title: LocalizedStringResource,
                            angle: Double, size: CGFloat) -> some View {
         let sector = RemoteRingSector(angle: angle)
         let radius = size * 0.39

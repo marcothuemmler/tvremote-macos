@@ -178,9 +178,9 @@ struct TVRemotePanel: View {
     }
 
     private func connectionPlaceholder(
-        _ message: String,
+        _ message: LocalizedStringResource,
         showsProgress: Bool,
-        actionTitle: String,
+        actionTitle: LocalizedStringResource,
         action: @escaping () -> Void
     ) -> some View {
         VStack(spacing: 12) {
@@ -348,9 +348,9 @@ struct TVRemotePanel: View {
         remote.connectionStatus == .connected
     }
 
-    private var devicePickerTitle: String {
-        if let connectedName = remote.connectedDeviceName { return connectedName }
-        return preferredDeviceName.isEmpty ? "Choose an Apple TV" : preferredDeviceName
+    private var devicePickerTitle: Text {
+        if let connectedName = remote.connectedDeviceName { return Text(verbatim: connectedName) }
+        return preferredDeviceName.isEmpty ? Text("Choose an Apple TV") : Text(verbatim: preferredDeviceName)
     }
 
     private var forgetTarget: (id: String, name: String)? {
@@ -363,10 +363,10 @@ struct TVRemotePanel: View {
 
     private func confirmForgetting(id: String, name: String) {
         let alert = NSAlert()
-        alert.messageText = "Forget \(name)?"
-        alert.informativeText = "This removes the saved pairing from this Mac. Connecting again will require a new PIN."
-        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
-        let forget = alert.addButton(withTitle: "Forget")
+        alert.messageText = String(localized: "Forget \(name)?", comment: "Confirm removing an Apple TV. The placeholder is the device name.")
+        alert.informativeText = String(localized: "This removes the saved pairing from this Mac. Connecting again will require a new PIN.")
+        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        let forget = alert.addButton(withTitle: String(localized: "Forget"))
         forget.keyEquivalent = ""
         forget.hasDestructiveAction = true
 
@@ -383,8 +383,8 @@ struct TVRemotePanel: View {
         } catch {
             let failure = NSAlert()
             failure.alertStyle = .warning
-            failure.messageText = "Couldn’t forget \(name)"
-            failure.informativeText = "Check that the login Keychain is unlocked, then try again."
+            failure.messageText = String(localized: "Couldn’t forget \(name)", comment: "The placeholder is the Apple TV device name.")
+            failure.informativeText = String(localized: "Check that the login Keychain is unlocked, then try again.")
             failure.runModal()
         }
     }
@@ -650,7 +650,7 @@ struct TVRemotePanel: View {
         hasUsedRemotePad = true
     }
 
-    private func control(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+    private func control(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             RemoteKeyFace(symbol: symbol, height: primarySideButtonDiameter, symbolSize: 14, symbolWeight: .regular)
                 .frame(width: primarySideButtonDiameter)
