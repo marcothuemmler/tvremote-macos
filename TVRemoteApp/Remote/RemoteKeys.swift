@@ -41,6 +41,8 @@ struct RemoteKeySurface<Outline: InsettableShape>: ViewModifier {
             .overlay {
                 shape
                     .strokeBorder(Color.primary.opacity(isProminent ? 0.17 : 0.10), lineWidth: 1)
+                    // Capsule strokes can leave straight marks outside the fill.
+                    .clipShape(shape)
                     .allowsHitTesting(false)
             }
             .contentShape(shape)
