@@ -200,78 +200,65 @@ struct TVRemotePanel: View {
             .accessibilityLabel("Mute or unmute")
             .help("Mute or unmute")
 
-            Menu {
-                ForEach(remote.discoveredDevices.sorted {
-                    $0.name.localizedStandardCompare($1.name) == .orderedAscending
-                }) { device in
-                    Button {
-                        guard remote.connectedDeviceID != device.id || !isConnected else { return }
-                        connect(to: device)
-                    } label: {
-                        if remote.connectedDeviceID == device.id {
-                            Label(device.name, systemImage: "checkmark")
-                        } else {
-                            Text(device.name)
-                        }
-                    }
-                }
-
-                if !remote.discoveredDevices.isEmpty { Divider() }
-
-                Button("Refresh Devices", action: appDelegate.refreshDiscovery)
-
-                if remote.connectedDeviceID != nil {
-                    Button("Disconnect", action: disconnectAndScan)
-                }
-
-                if let target = forgetTarget {
-                    Button("Forget Apple TV…", role: .destructive) {
-                        confirmForgetting(id: target.id, name: target.name)
-                    }
-                    .disabled(remote.connectionStatus == .pairing)
-                }
-
-                Divider()
-
-                Button("Apple TV Keyboard", action: toggleTextEditor)
-                    .keyboardShortcut("k", modifiers: .command)
-                    .disabled(!isConnected)
-
-                settingsMenu
-
-                #if DEBUG
-                Divider()
-                Button(showsPlaybackDiagnostics ? "Hide Playback Diagnostics" : "Show Playback Diagnostics") {
-                    showsPlaybackDiagnostics.toggle()
-                }
-                .disabled(!isConnected)
-                #endif
-
-                Divider()
-
-                Button("Quit TV Remote", action: quitApp)
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "tv")
-                        .foregroundStyle(.secondary)
-                    Text(devicePickerTitle)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                .padding(.leading, 6)
-                .frame(height: controlHeight)
+            TVDevicePicker(title: devicePickerTitle, height: controlHeight) {
+                deviceMenu
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.visible)
-            .frame(maxWidth: .infinity)
-            .frame(height: controlHeight)
-            .modifier(RemoteKeySurface(isProminent: true))
-            .accessibilityLabel("Apple TV")
-            .accessibilityValue(Text(devicePickerTitle))
 
             TVPowerControl(remote: remote, size: controlHeight)
         }
+    }
+
+    @ViewBuilder
+    private var deviceMenu: some View {
+        ForEach(remote.discoveredDevices.sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }) { device in
+            Button {
+                guard remote.connectedDeviceID != device.id || !isConnected else { return }
+                connect(to: device)
+            } label: {
+                if remote.connectedDeviceID == device.id {
+                    Label(device.name, systemImage: "checkmark")
+                } else {
+                    Text(device.name)
+                }
+            }
+        }
+
+        if !remote.discoveredDevices.isEmpty { Divider() }
+
+        Button("Refresh Devices", action: appDelegate.refreshDiscovery)
+
+        if remote.connectedDeviceID != nil {
+            Button("Disconnect", action: disconnectAndScan)
+        }
+
+        if let target = forgetTarget {
+            Button("Forget Apple TV…", role: .destructive) {
+                confirmForgetting(id: target.id, name: target.name)
+            }
+            .disabled(remote.connectionStatus == .pairing)
+        }
+
+        Divider()
+
+        Button("Apple TV Keyboard", action: toggleTextEditor)
+            .keyboardShortcut("k", modifiers: .command)
+            .disabled(!isConnected)
+
+        settingsMenu
+
+        #if DEBUG
+        Divider()
+        Button(showsPlaybackDiagnostics ? "Hide Playback Diagnostics" : "Show Playback Diagnostics") {
+            showsPlaybackDiagnostics.toggle()
+        }
+        .disabled(!isConnected)
+        #endif
+
+        Divider()
+
+        Button("Quit TV Remote", action: quitApp)
     }
 
     private var settingsMenu: some View {
