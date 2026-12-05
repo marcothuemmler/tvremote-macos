@@ -4,12 +4,25 @@ import SwiftUI
 import ItsytvCore
 
 @MainActor
+protocol TVTextInputDevice: AnyObject {
+    var connectionStatus: ConnectionStatus { get }
+    var connectedDeviceID: String? { get }
+    var connectedDeviceName: String? { get }
+    var keyboardFocused: Bool { get }
+
+    func updateRemoteText(_ text: String)
+    func resetTextInputState()
+}
+
+extension AppleTVManager: TVTextInputDevice {}
+
+@MainActor
 @Observable
 final class TVTextInputPanel: NSObject, NSWindowDelegate {
     private(set) var isPresented = false
 
     @ObservationIgnored private var panel: NSPanel?
-    @ObservationIgnored private weak var remote: AppleTVManager?
+    @ObservationIgnored private weak var remote: (any TVTextInputDevice)?
     @ObservationIgnored private var deviceID: String?
     @ObservationIgnored weak var popoverWindow: NSWindow?
     @ObservationIgnored private var hasPresentedForFocus = false
@@ -18,7 +31,7 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
         popoverWindow?.isVisible == true && popoverWindow?.isKeyWindow == true
     }
 
-    func updateKeyboardFocus(for remote: AppleTVManager) {
+    func updateKeyboardFocus(for remote: any TVTextInputDevice) {
         guard remote.keyboardFocused else {
             hasPresentedForFocus = false
             return
@@ -34,9 +47,30 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
         dismiss()
     }
 
-    func present(for remote: AppleTVManager) {
+    func handleRemoteKeyboardShortcut(
+        _ event: NSEvent,
+        for remote: any TVTextInputDevice,
+        beforePresent: () -> Void
+    ) -> NSEvent? {
+        guard remote.connectionStatus == .connected, isRemoteKey,
+              event.window === popoverWindow, event.isTVKeyboardShortcut else { return event }
+
+        if !event.isARepeat { togglePresentation(for: remote, beforePresent: beforePresent) }
+        return nil
+    }
+
+    func togglePresentation(for remote: any TVTextInputDevice, beforePresent: () -> Void) {
+        if isPresented {
+            dismiss()
+        } else {
+            present(for: remote, beforePresent: beforePresent)
+        }
+    }
+
+    func present(for remote: any TVTextInputDevice, beforePresent: () -> Void = {}) {
         guard remote.connectionStatus == .connected,
               let deviceID = remote.connectedDeviceID else { return }
+        beforePresent()
         if remote.keyboardFocused { hasPresentedForFocus = true }
 
         if let panel, self.deviceID == deviceID {
@@ -65,7 +99,7 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        panel.contentView = NSHostingView(rootView: TVTextInputPanelContent(
+        panel.contentView = TVKeyboardHostingView(rootView: TVTextInputPanelContent(
             remote: remote,
             deviceID: deviceID,
             deviceName: deviceName,
@@ -147,8 +181,24 @@ private final class TVKeyboardWindow: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+extension NSEvent {
+    var isTVKeyboardShortcut: Bool {
+        type == .keyDown
+            && modifierFlags.intersection([.command, .shift, .option, .control]) == .command
+            && charactersIgnoringModifiers?.lowercased() == "k"
+    }
+}
+
+private final class TVKeyboardHostingView: NSHostingView<TVTextInputPanelContent> {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.isTVKeyboardShortcut else { return super.performKeyEquivalent(with: event) }
+        if !event.isARepeat { rootView.onClose() }
+        return true
+    }
+}
+
 private struct TVTextInputPanelContent: View {
-    let remote: AppleTVManager
+    let remote: any TVTextInputDevice
     let deviceID: String
     let deviceName: String
     let onClose: () -> Void

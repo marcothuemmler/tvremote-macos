@@ -13,6 +13,7 @@ struct TVRemotePanel: View {
     @AppStorage("appleTVRemoteNavigationMode") private var navigationMode = RemoteNavigationMode.touchpad
     @FocusState private var navigationFocused: Bool
     @State private var keyboardInput = RemoteKeyboardInput()
+    @State private var keyboardShortcutMonitor: Any?
 
     @AppStorage("appleTVRemoteShowsAppsAndFavorites") private var showsAppsAndFavorites = true
     @AppStorage("appleTVRemoteShowsNowPlaying") private var showsNowPlaying = true
@@ -55,6 +56,12 @@ struct TVRemotePanel: View {
         }
         .onAppear {
             appDelegate.restoreLegacySelectionIfNeeded()
+            if keyboardShortcutMonitor == nil {
+                keyboardShortcutMonitor = NSEvent.addLocalMonitorForEvents(
+                    matching: .keyDown,
+                    handler: handleKeyboardShortcut
+                )
+            }
         }
         .onChange(of: remote.connectionStatus, initial: true) { _, status in
             if status != .connected { keyboardInput.releaseAll(remote: remote) }
@@ -90,7 +97,13 @@ struct TVRemotePanel: View {
             keyboardInput.releaseAll(remote: remote)
             textInputPanel.resetKeyboardFocus()
         }
-        .onDisappear { keyboardInput.releaseAll(remote: remote) }
+        .onDisappear {
+            if let keyboardShortcutMonitor {
+                NSEvent.removeMonitor(keyboardShortcutMonitor)
+                self.keyboardShortcutMonitor = nil
+            }
+            keyboardInput.releaseAll(remote: remote)
+        }
     }
 
     @ViewBuilder
@@ -219,6 +232,10 @@ struct TVRemotePanel: View {
                 }
 
                 Divider()
+
+                Button("Apple TV Keyboard", action: toggleTextEditor)
+                    .keyboardShortcut("k", modifiers: .command)
+                    .disabled(!isConnected)
 
                 settingsMenu
 
@@ -409,22 +426,32 @@ struct TVRemotePanel: View {
         remote.startScanning()
     }
 
-    private var textEditorPresentation: Binding<Bool> {
-        Binding(
-            get: { textInputPanel.isPresented },
-            set: { isPresented in
-                if isPresented {
-                    appDelegate.keyboardNotifications.clearNotification()
-                    textInputPanel.present(for: remote)
-                } else {
-                    textInputPanel.dismiss()
-                }
-            }
+    private func showTextEditor() {
+        textInputPanel.present(
+            for: remote,
+            beforePresent: appDelegate.keyboardNotifications.clearNotification
+        )
+    }
+
+    private func toggleTextEditor() {
+        textInputPanel.togglePresentation(
+            for: remote,
+            beforePresent: appDelegate.keyboardNotifications.clearNotification
+        )
+    }
+
+    // The device menu's shortcut is only available while the menu is open.
+    private func handleKeyboardShortcut(_ event: NSEvent) -> NSEvent? {
+        textInputPanel.handleRemoteKeyboardShortcut(
+            event,
+            for: remote,
+            beforePresent: appDelegate.keyboardNotifications.clearNotification
         )
     }
 
     private var connectedControls: some View {
         let playback = TVPlaybackControls(player: remote.mrpManager)
+        let keyboardAvailable = remote.keyboardFocused
 
         return Group {
             VStack(spacing: 0) {
@@ -448,21 +475,27 @@ struct TVRemotePanel: View {
                         if textInputPanel.isRemoteKey { navigationFocused = true }
                     }
 
-                TVPlaybackShortcuts(
-                    playback: playback,
-                    showsTextEditor: textEditorPresentation
-                )
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                TVPlaybackShortcuts(playback: playback)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
             }
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
 
             HStack(spacing: 8) {
-                control("Play or pause", symbol: "playpause") {
-                    remote.pressButton(.playPause)
+                control(
+                    keyboardAvailable ? "Open Apple TV keyboard" : "Play or pause",
+                    symbol: keyboardAvailable ? "keyboard" : "playpause"
+                ) {
+                    if keyboardAvailable {
+                        showTextEditor()
+                    } else {
+                        remote.pressButton(.playPause)
+                    }
                 }
+
                 BackControl(remote: remote)
                     .frame(width: 96)
+
                 control("TV / Home", symbol: "tv") {
                     remote.pressButton(.home)
                 }

@@ -2,6 +2,8 @@ import SwiftUI
 import ItsytvCore
 
 struct RemoteKeyFace: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let symbol: String
     let height: CGFloat
     var symbolSize: CGFloat = 16
@@ -9,6 +11,8 @@ struct RemoteKeyFace: View {
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: symbolSize, weight: .medium))
+            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: symbol)
             .frame(maxWidth: .infinity)
             .frame(height: height)
     }

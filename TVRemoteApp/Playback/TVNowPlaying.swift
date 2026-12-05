@@ -4,7 +4,6 @@ import ItsytvCore
 
 struct TVPlaybackShortcuts: View {
     let playback: TVPlaybackControls
-    @Binding var showsTextEditor: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -12,12 +11,6 @@ struct TVPlaybackShortcuts: View {
                 playback.jump(.backward)
             }
             .disabled(!playback.canJump(.backward))
-
-            shortcut("Apple TV keyboard", symbol: "keyboard", selected: showsTextEditor) {
-                showsTextEditor.toggle()
-            }
-            .keyboardShortcut("k", modifiers: .command)
-            .accessibilityValue(Text(showsTextEditor ? "Shown" : "Hidden"))
 
             shortcut("Forward 10 seconds", symbol: "goforward.10") {
                 playback.jump(.forward)
@@ -29,7 +22,6 @@ struct TVPlaybackShortcuts: View {
     private func shortcut(
         _ title: String,
         symbol: String,
-        selected: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -37,7 +29,6 @@ struct TVPlaybackShortcuts: View {
                 .font(.system(size: 16, weight: .medium))
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
-                .background(selected ? Color.primary.opacity(0.12) : .clear, in: Capsule())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
