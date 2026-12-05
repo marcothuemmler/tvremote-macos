@@ -21,21 +21,27 @@
 
 ## Screenshots
 
+The remote in touchpad mode (left) and directional pad mode (right), with favorites and Now Playing controls.
+
 <p align="center">
-  <img src="docs/screenshots/remote-light.png" height="450" alt="TV Remote in light mode">
-  <img src="docs/screenshots/remote-dark.png" height="450" alt="TV Remote in dark mode">
+  <img src="docs/screenshots/remote-light.png" width="300" alt="Light-mode remote with a touchpad, 10-second skip buttons, favorites, and playback progress">
+  <img src="docs/screenshots/remote-dark.png" width="300" alt="Dark-mode remote with a directional pad and a center Select button">
 </p>
 
 ### Native keyboard integration
 
-Type directly on your Apple TV using your Mac keyboard.
+Press **⌘K** in the connected remote to open the floating keyboard panel and type directly into an Apple TV text field.
 
 <p align="center">
-  <img src="docs/screenshots/keyboard-light.png" width="800" alt="Apple TV keyboard in light mode">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/keyboard-dark.png">
+    <img src="docs/screenshots/keyboard-light.png" width="800" alt="Floating Apple TV keyboard with the search text spring blender beside the remote, with Spring paused">
+  </picture>
 </p>
-<p align="center">
-  <img src="docs/screenshots/keyboard-dark.png" width="800" alt="Apple TV keyboard in dark mode">
-</p>
+
+Enable **Settings → Keyboard Notifications** to get a **Type on Apple TV** notification when a text field opens while the remote is out of focus. Click the notification or choose **Open Keyboard** to open the floating text field.
+
+The Now Playing thumbnail uses a cropped frame from *Spring* © Blender Foundation. [Film and credits](https://studio.blender.org/projects/spring/pages/about/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Overview
 
