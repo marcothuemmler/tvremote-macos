@@ -14,6 +14,7 @@ struct TVRemotePanel: View {
     @FocusState private var navigationFocused: Bool
     @State private var keyboardInput = RemoteKeyboardInput()
     @State private var keyboardShortcutMonitor: Any?
+    @State private var pendingPlaybackToggle: PendingPlaybackToggle?
 
     @AppStorage("appleTVRemoteShowsAppsAndFavorites") private var showsAppsAndFavorites = true
     @AppStorage("appleTVRemoteShowsNowPlaying") private var showsNowPlaying = true
@@ -30,6 +31,12 @@ struct TVRemotePanel: View {
     private var remote: AppleTVManager { appDelegate.remote }
     private var textInputPanel: TVTextInputPanel { appDelegate.textInputPanel }
     private var loginItems: LoginItemSettings { appDelegate.loginItems }
+    private var playback: TVPlaybackControls { TVPlaybackControls(remote: remote) }
+
+    private struct PendingPlaybackToggle: Identifiable {
+        let id = UUID()
+        let isPlaying: Bool?
+    }
 
     init(
         appDelegate: TVRemoteAppDelegate,
@@ -64,7 +71,10 @@ struct TVRemotePanel: View {
             }
         }
         .onChange(of: remote.connectionStatus, initial: true) { _, status in
-            if status != .connected { keyboardInput.releaseAll(remote: remote) }
+            if status != .connected {
+                keyboardInput.releaseAll(remote: remote)
+                pendingPlaybackToggle = nil
+            }
             switch status {
             case .pairing:
                 if !pairingWindow.hasLivePrompt { showPairingWindow() }
@@ -96,6 +106,16 @@ struct TVRemotePanel: View {
         .onChange(of: remote.connectedDeviceID) { _, _ in
             keyboardInput.releaseAll(remote: remote)
             textInputPanel.resetKeyboardFocus()
+            pendingPlaybackToggle = nil
+        }
+        .onChange(of: playback.reportedIsPlaying) { _, isPlaying in
+            guard let pendingPlaybackToggle else { return }
+            if isPlaying == nil || pendingPlaybackToggle.isPlaying == nil || isPlaying == pendingPlaybackToggle.isPlaying {
+                self.pendingPlaybackToggle = nil
+            }
+        }
+        .task(id: pendingPlaybackToggle?.id) {
+            await reconcilePlaybackToggle()
         }
         .onDisappear {
             if let keyboardShortcutMonitor {
@@ -103,6 +123,7 @@ struct TVRemotePanel: View {
                 self.keyboardShortcutMonitor = nil
             }
             keyboardInput.releaseAll(remote: remote)
+            pendingPlaybackToggle = nil
         }
     }
 
@@ -437,7 +458,7 @@ struct TVRemotePanel: View {
     }
 
     private var connectedControls: some View {
-        let playback = TVPlaybackControls(player: remote.mrpManager)
+        let showsJumpButtons = pendingPlaybackToggle?.isPlaying ?? playback.jumpButtonVisibility.showsButtons
         let keyboardAvailable = remote.keyboardFocused
 
         return Group {
@@ -456,13 +477,13 @@ struct TVRemotePanel: View {
                     .onKeyPress(keys: RemoteKeyboardMapping.keys, phases: .all) { press in
                         guard navigationFocused, textInputPanel.isRemoteKey,
                               !textInputPanel.isPresented else { return .ignored }
-                        return keyboardInput.handle(press, remote: remote)
+                        return keyboardInput.handle(press, remote: remote, onPlaybackToggle: playbackToggleRequested)
                     }
                     .onAppear {
                         if textInputPanel.isRemoteKey { navigationFocused = true }
                     }
 
-                TVPlaybackShortcuts(playback: playback)
+                TVPlaybackShortcuts(playback: playback, showsButtons: showsJumpButtons)
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
             }
@@ -477,6 +498,7 @@ struct TVRemotePanel: View {
                         showTextEditor()
                     } else {
                         remote.pressButton(.playPause)
+                        playbackToggleRequested()
                     }
                 }
 
@@ -503,6 +525,26 @@ struct TVRemotePanel: View {
             #endif
         }
         .id(remote.connectedDeviceID)
+    }
+
+    private func playbackToggleRequested() {
+        guard playback.player.isConnected else { return }
+        let isPlaying = pendingPlaybackToggle?.isPlaying ?? playback.reportedIsPlaying
+        pendingPlaybackToggle = PendingPlaybackToggle(isPlaying: isPlaying.map { !$0 })
+    }
+
+    private func reconcilePlaybackToggle() async {
+        guard let pendingPlaybackToggle else { return }
+        do {
+            // Give the Play/Pause click time to finish before asking for fresh state.
+            try await Task.sleep(for: .milliseconds(200))
+            guard self.pendingPlaybackToggle?.id == pendingPlaybackToggle.id else { return }
+            playback.player.refreshNowPlaying()
+            try await Task.sleep(for: .seconds(1))
+            if self.pendingPlaybackToggle?.id == pendingPlaybackToggle.id {
+                self.pendingPlaybackToggle = nil
+            }
+        } catch { /* The toggle was confirmed, replaced, or the panel closed. */ }
     }
 
     @ViewBuilder

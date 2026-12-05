@@ -152,12 +152,17 @@ final class RemoteKeyboardInput {
     private var held: (button: CompanionButton, deviceID: String)?
     private var consumed = Set<KeyEquivalent>()
 
-    func handle(_ press: KeyPress, remote: AppleTVManager) -> KeyPress.Result {
+    func handle(
+        _ press: KeyPress,
+        remote: AppleTVManager,
+        onPlaybackToggle: () -> Void
+    ) -> KeyPress.Result {
         let deviceID = remote.connectionStatus == .connected ? remote.connectedDeviceID : nil
         let commands = handle(key: press.key, phase: press.phase,
                               modifiers: press.modifiers, deviceID: deviceID)
         guard let commands else { return .ignored }
         send(commands, to: remote)
+        if commands.contains(.click(.playPause)) { onPlaybackToggle() }
         return .handled
     }
 

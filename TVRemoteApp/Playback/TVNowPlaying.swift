@@ -4,19 +4,24 @@ import ItsytvCore
 
 struct TVPlaybackShortcuts: View {
     let playback: TVPlaybackControls
+    let showsButtons: Bool
 
     var body: some View {
         HStack(spacing: 8) {
-            shortcut("Rewind 10 seconds", symbol: "gobackward.10") {
-                playback.jump(.backward)
-            }
-            .disabled(!playback.canJump(.backward))
+            if showsButtons {
+                shortcut("Rewind 10 seconds", symbol: "gobackward.10") {
+                    playback.jump(.backward)
+                }
+                .disabled(!playback.canJump(.backward))
 
-            shortcut("Forward 10 seconds", symbol: "goforward.10") {
-                playback.jump(.forward)
+                shortcut("Forward 10 seconds", symbol: "goforward.10") {
+                    playback.jump(.forward)
+                }
+                .disabled(!playback.canJump(.forward))
             }
-            .disabled(!playback.canJump(.forward))
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: 30)
     }
 
     private func shortcut(
