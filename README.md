@@ -263,7 +263,9 @@ The test suite covers playback timeline calculations, favorites persistence and 
 
 ### Automated builds and releases
 
-GitHub Actions runs the unit tests, builds a universal application, verifies its architectures and code signature, and packages it into a DMG with a SHA-256 checksum. Version tags such as `v0.1.0` trigger a GitHub pre-release. Manual workflow runs produce downloadable build artifacts without publishing a release when run against `main`.
+GitHub Actions runs the unit tests, builds a universal application, verifies its version, architectures, and code signature, and packages it into a DMG with a SHA-256 checksum. `Version.xcconfig` sets the version for local and CI builds. GitHub Actions uses its run number as the bundle build number.
+
+A pushed version tag such as `v0.5.0` triggers the release workflow. It checks the tag against `Version.xcconfig` and uses `release-notes/v<version>.md` as the GitHub pre-release description. Manual workflow runs produce downloadable build artifacts.
 
 See the [Actions page](https://github.com/marcothuemmler/tvremote-macos/actions) for build results.
 
