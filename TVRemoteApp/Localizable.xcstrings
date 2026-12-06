@@ -536,6 +536,34 @@
         }
       }
     },
+    "Choose a different shortcut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein anderes Tastenkürzel."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro atajo."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un autre raccourci."
+          }
+        }
+      }
+    },
     "Choose an Apple TV" : {
       "localizations" : {
         "de" : {
@@ -1264,6 +1292,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code de jumelage à quatre chiffres"
+          }
+        }
+      }
+    },
+    "Global Keyboard Shortcut" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Globales Tastenkürzel"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajo de teclado global"
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajo de teclado global"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci clavier global"
+          }
+        }
+      }
+    },
+    "Global Keyboard Shortcut…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Globales Tastenkürzel…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajo de teclado global…"
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajo de teclado global…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci clavier global…"
           }
         }
       }
@@ -2652,6 +2736,34 @@
         }
       }
     },
+    "Restore Default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard wiederherstellen"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar atajo predeterminado"
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar atajo predeterminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir le raccourci par défaut"
+          }
+        }
+      }
+    },
     "Retry" : {
       "localizations" : {
         "de" : {
@@ -2962,6 +3074,34 @@
         }
       }
     },
+    "Show or hide the remote from any app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blende die Fernbedienung aus jeder App ein oder aus."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra u oculta el control remoto desde cualquier app."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra u oculta el mando desde cualquier app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichez ou masquez la télécommande depuis n’importe quelle app."
+          }
+        }
+      }
+    },
     "Show Pairing Window" : {
       "localizations" : {
         "de" : {
@@ -3243,6 +3383,34 @@
         }
       }
     },
+    "The default shortcut is unavailable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Standardkürzel ist nicht verfügbar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El atajo predeterminado no está disponible."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El atajo predeterminado no está disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le raccourci par défaut est indisponible."
+          }
+        }
+      }
+    },
     "The playback connection is unavailable." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3355,6 +3523,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lecteur indique que la lecture est terminée."
+          }
+        }
+      }
+    },
+    "This keyboard shortcut is unavailable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Tastenkürzel ist nicht verfügbar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este atajo de teclado no está disponible."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este atajo de teclado no está disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce raccourci clavier est indisponible."
           }
         }
       }
@@ -3722,6 +3918,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haut"
+          }
+        }
+      }
+    },
+    "⌘K opens the Apple TV keyboard. Choose a different shortcut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘K öffnet die Apple-TV-Tastatur. Wähle ein anderes Tastenkürzel."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘K abre el teclado del Apple TV. Elige otro atajo."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘K abre el teclado del Apple TV. Elige otro atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘K ouvre le clavier de l’Apple TV. Choisissez un autre raccourci."
           }
         }
       }

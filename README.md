@@ -199,6 +199,7 @@ The remote's settings let you tailor its appearance and behavior without leaving
 | Invert Vertical Swipes | On / Off |
 | Show Apps & Favorites | On / Off |
 | Show Now Playing | On / Off |
+| Global Keyboard Shortcut | **⌃⇧⌘R** shows or hides the remote while TV Remote is running. Change, clear, or restore the default shortcut in Settings. |
 | Keyboard Notifications | On / Off |
 | Launch at Login | On / Off |
 

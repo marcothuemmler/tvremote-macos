@@ -4,16 +4,10 @@ import SwiftUI
 @MainActor
 struct TVRemoteApp: App {
     @NSApplicationDelegateAdaptor(TVRemoteAppDelegate.self) private var appDelegate
-    @State private var pairingWindow = TVPairingWindow()
-    @State private var showsPlaybackDiagnostics = false
 
     var body: some Scene {
         MenuBarExtra {
-            TVRemotePanel(
-                appDelegate: appDelegate,
-                pairingWindow: pairingWindow,
-                showsPlaybackDiagnostics: $showsPlaybackDiagnostics
-            )
+            TVRemotePanel(appDelegate: appDelegate)
         } label: {
             Image("MenuBarRemote")
                 .renderingMode(.template)

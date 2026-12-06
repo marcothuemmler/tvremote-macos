@@ -12,10 +12,17 @@ final class TVRemoteAppDelegate: NSObject, NSApplicationDelegate, ObservableObje
     static let preferredDeviceIDKey = "preferredAppleTVID"
 
     let remote = AppleTVManager()
-    let textInputPanel = TVTextInputPanel()
+    private(set) lazy var shortcutController = TVRemoteShortcutController(appDelegate: self)
+    private(set) lazy var textInputPanel = TVTextInputPanel { [weak self] in
+        self?.shortcutController.activeRemoteWindow
+    }
+    let pairingWindow = TVPairingWindow()
     let keyboardNotifications = TVKeyboardNotifications()
     let loginItems = LoginItemSettings()
     @Published private(set) var restoreState = RestoreState.inactive
+    #if DEBUG
+    @Published var showsPlaybackDiagnostics = false
+    #endif
 
     private var restoreDeviceID: String?
     private var restoreTimeout: Task<Void, Never>?
@@ -36,6 +43,7 @@ final class TVRemoteAppDelegate: NSObject, NSApplicationDelegate, ObservableObje
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        shortcutController.stop()
         keyboardNotifications.clearNotification()
     }
 
@@ -44,6 +52,7 @@ final class TVRemoteAppDelegate: NSObject, NSApplicationDelegate, ObservableObje
         #if DEBUG
         guard !isRunningUnitTests else { return }
         #endif
+        shortcutController.start()
         loginItems.refresh()
         systemSettingsObserver = NSWorkspace.shared.notificationCenter
             .publisher(for: NSWorkspace.didDeactivateApplicationNotification)
@@ -60,6 +69,10 @@ final class TVRemoteAppDelegate: NSObject, NSApplicationDelegate, ObservableObje
             canRestoreLegacySelection = false
             beginRestore(deviceID)
         }
+    }
+
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        shortcutController.updateShortcutPanelPlacement()
     }
 
     func restoreLegacySelectionIfNeeded() {

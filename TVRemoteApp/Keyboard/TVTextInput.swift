@@ -24,11 +24,15 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
     @ObservationIgnored private var panel: NSPanel?
     @ObservationIgnored private weak var remote: (any TVTextInputDevice)?
     @ObservationIgnored private var deviceID: String?
-    @ObservationIgnored weak var popoverWindow: NSWindow?
+    @ObservationIgnored private let remoteWindow: () -> NSWindow?
     @ObservationIgnored private var hasPresentedForFocus = false
 
+    init(remoteWindow: @escaping () -> NSWindow?) {
+        self.remoteWindow = remoteWindow
+    }
+
     var isRemoteKey: Bool {
-        popoverWindow?.isVisible == true && popoverWindow?.isKeyWindow == true
+        remoteWindow()?.isKeyWindow == true
     }
 
     func updateKeyboardFocus(for remote: any TVTextInputDevice) {
@@ -52,8 +56,9 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
         for remote: any TVTextInputDevice,
         beforePresent: () -> Void
     ) -> NSEvent? {
-        guard remote.connectionStatus == .connected, isRemoteKey,
-              event.window === popoverWindow, event.isTVKeyboardShortcut else { return event }
+        guard remote.connectionStatus == .connected,
+              let window = remoteWindow(), window.isKeyWindow,
+              event.window === window, event.isTVKeyboardShortcut else { return event }
 
         if !event.isARepeat { togglePresentation(for: remote, beforePresent: beforePresent) }
         return nil
@@ -161,7 +166,7 @@ final class TVTextInputPanel: NSObject, NSWindowDelegate {
 
     private func place(_ panel: NSPanel) {
         let pointer = NSEvent.mouseLocation
-        guard let screen = popoverWindow?.screen
+        guard let screen = remoteWindow()?.screen
             ?? NSScreen.screens.first(where: { $0.frame.contains(pointer) })
             ?? NSScreen.main else {
             panel.center()
@@ -323,29 +328,6 @@ private struct TVKeyboardTextField: NSViewRepresentable {
 
             parent.onClose()
             return true
-        }
-    }
-}
-
-struct TVRemotePopoverWindowReader: NSViewRepresentable {
-    let onResolve: (NSWindow?) -> Void
-
-    func makeNSView(context: Context) -> WindowProbe {
-        let view = WindowProbe(frame: .zero)
-        view.onResolve = onResolve
-        return view
-    }
-
-    func updateNSView(_ view: WindowProbe, context: Context) {
-        view.onResolve = onResolve
-    }
-
-    final class WindowProbe: NSView {
-        var onResolve: ((NSWindow?) -> Void)?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            onResolve?(window)
         }
     }
 }

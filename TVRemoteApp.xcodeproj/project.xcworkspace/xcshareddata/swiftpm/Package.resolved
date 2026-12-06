@@ -1,5 +1,5 @@
 {
-  "originHash" : "7e7011563f42669f7b6c261c235c6500bf01ad6bf8e258f7a83f1724c4f65d5f",
+  "originHash" : "3a3ef088c1a858616590e7b45463f95b8ce6c6d3b6df72a3935aaf032e91c4fa",
   "pins" : [
     {
       "identity" : "big-num",
@@ -16,6 +16,15 @@
       "location" : "https://github.com/marcothuemmler/itsytv-core.git",
       "state" : {
         "revision" : "d238d7dbaca3963e1e7580091310a5108493086c"
+      }
+    },
+    {
+      "identity" : "keyboardshortcuts",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sindresorhus/KeyboardShortcuts.git",
+      "state" : {
+        "revision" : "772133d9dbe800fdac0473226822994c5c162c58",
+        "version" : "3.1.0"
       }
     },
     {

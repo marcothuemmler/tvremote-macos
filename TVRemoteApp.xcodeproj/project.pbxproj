@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		74D578261EE640DB84CAEA01 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 74D578261EE640DB84CAEA02 /* KeyboardShortcuts */; };
 		A94B8D8630BC4833001FCA84 /* ItsytvCore in Frameworks */ = {isa = PBXBuildFile; productRef = A94B8D8530BC4833001FCA84 /* ItsytvCore */; };
 		A9EDF6D930BF5ED100B8EC05 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A9EDF6D830BF5ED100B8EC05 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
@@ -67,6 +68,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A94B8D8630BC4833001FCA84 /* ItsytvCore in Frameworks */,
+				74D578261EE640DB84CAEA01 /* KeyboardShortcuts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -137,6 +139,7 @@
 			name = TVRemoteApp;
 			packageProductDependencies = (
 				A94B8D8530BC4833001FCA84 /* ItsytvCore */,
+				74D578261EE640DB84CAEA02 /* KeyboardShortcuts */,
 			);
 			productName = TVRemoteApp;
 			productReference = A9C5007B30BB74ED0004FC51 /* TVRemoteApp.app */;
@@ -176,6 +179,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A94B8D8430BC4833001FCA84 /* XCRemoteSwiftPackageReference "itsytv-core" */,
+				74D578261EE640DB84CAEA03 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A9C5007C30BB74ED0004FC51 /* Products */;
@@ -516,6 +520,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		74D578261EE640DB84CAEA03 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.0;
+			};
+		};
 		A94B8D8430BC4833001FCA84 /* XCRemoteSwiftPackageReference "itsytv-core" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/marcothuemmler/itsytv-core.git";
@@ -527,6 +539,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		74D578261EE640DB84CAEA02 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74D578261EE640DB84CAEA03 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
+		};
 		A94B8D8530BC4833001FCA84 /* ItsytvCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A94B8D8430BC4833001FCA84 /* XCRemoteSwiftPackageReference "itsytv-core" */;

@@ -7,8 +7,7 @@ import ServiceManagement
 @MainActor
 struct TVRemotePanel: View {
     @ObservedObject private var appDelegate: TVRemoteAppDelegate
-    private let pairingWindow: TVPairingWindow
-    @Binding private var showsPlaybackDiagnostics: Bool
+    private let isShortcutPanel: Bool
 
     @AppStorage("appleTVRemoteNavigationMode") private var navigationMode = RemoteNavigationMode.touchpad
     @FocusState private var navigationFocused: Bool
@@ -31,6 +30,15 @@ struct TVRemotePanel: View {
 
     private var remote: AppleTVManager { appDelegate.remote }
     private var textInputPanel: TVTextInputPanel { appDelegate.textInputPanel }
+    private var shortcuts: TVRemoteShortcutController { appDelegate.shortcutController }
+    private var pairingWindow: TVPairingWindow { appDelegate.pairingWindow }
+    private var window: NSWindow? {
+        isShortcutPanel ? shortcuts.shortcutWindow : shortcuts.popoverWindow
+    }
+    private var isKey: Bool {
+        guard let window else { return false }
+        return shortcuts.activeRemoteWindow === window && window.isKeyWindow
+    }
     private var loginItems: LoginItemSettings { appDelegate.loginItems }
     private var playback: TVPlaybackControls { TVPlaybackControls(remote: remote) }
     private let navigationShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -41,14 +49,9 @@ struct TVRemotePanel: View {
         let isPlaying: Bool?
     }
 
-    init(
-        appDelegate: TVRemoteAppDelegate,
-        pairingWindow: TVPairingWindow,
-        showsPlaybackDiagnostics: Binding<Bool>
-    ) {
+    init(appDelegate: TVRemoteAppDelegate, isShortcutPanel: Bool = false) {
         _appDelegate = ObservedObject(wrappedValue: appDelegate)
-        self.pairingWindow = pairingWindow
-        _showsPlaybackDiagnostics = showsPlaybackDiagnostics
+        self.isShortcutPanel = isShortcutPanel
     }
 
     var body: some View {
@@ -61,8 +64,15 @@ struct TVRemotePanel: View {
         .padding()
         .defaultFocus($navigationFocused, true)
         .background {
-            TVRemotePopoverWindowReader { textInputPanel.popoverWindow = $0 }
-                .allowsHitTesting(false)
+            if isShortcutPanel {
+                let shape = RoundedRectangle(cornerRadius: 16)
+                shape.fill(.regularMaterial)
+                    .overlay { shape.strokeBorder(Color.primary.opacity(0.16), lineWidth: 1) }
+                    .allowsHitTesting(false)
+            } else {
+                TVRemotePopoverWindowReader(controller: shortcuts)
+                    .allowsHitTesting(false)
+            }
         }
         .onAppear {
             appDelegate.restoreLegacySelectionIfNeeded()
@@ -83,20 +93,21 @@ struct TVRemotePanel: View {
                 if !pairingWindow.hasLivePrompt { showPairingWindow() }
             case .connected:
                 rememberConnectedDevice()
-                if textInputPanel.isRemoteKey { navigationFocused = true }
+                if isKey { navigationFocused = true }
             default:
                 break
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { event in
             guard let window = event.object as? NSWindow,
-                  window === textInputPanel.popoverWindow else { return }
+                  window === self.window else { return }
+            if !isShortcutPanel { shortcuts.menuBarPopoverBecameKey(window) }
             if isConnected { navigationFocused = true }
             appDelegate.keyboardNotifications.remoteBecameKey()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { event in
             guard let window = event.object as? NSWindow,
-                  window === textInputPanel.popoverWindow else { return }
+                  window === self.window else { return }
             showsKeyboardNavigationFocus = false
             keyboardInput.releaseAll(remote: remote)
         }
@@ -108,7 +119,7 @@ struct TVRemotePanel: View {
         }
         .onChange(of: navigationMode) { _, _ in
             keyboardInput.releaseAll(remote: remote)
-            if isConnected && textInputPanel.isRemoteKey { navigationFocused = true }
+            if isConnected && isKey { navigationFocused = true }
         }
         .onChange(of: remote.connectedDeviceID) { _, _ in
             keyboardInput.releaseAll(remote: remote)
@@ -271,8 +282,8 @@ struct TVRemotePanel: View {
 
         #if DEBUG
         Divider()
-        Button(showsPlaybackDiagnostics ? "Hide Playback Diagnostics" : "Show Playback Diagnostics") {
-            showsPlaybackDiagnostics.toggle()
+        Button(appDelegate.showsPlaybackDiagnostics ? "Hide Playback Diagnostics" : "Show Playback Diagnostics") {
+            appDelegate.showsPlaybackDiagnostics.toggle()
         }
         .disabled(!isConnected)
         #endif
@@ -303,6 +314,7 @@ struct TVRemotePanel: View {
             Toggle("Show Now Playing", isOn: $showsNowPlaying)
 
             Divider()
+            Button("Global Keyboard Shortcut…", action: shortcuts.configureShortcut)
             Toggle("Keyboard Notifications", isOn: keyboardNotificationsEnabled)
             if appDelegate.keyboardNotifications.isEnabled,
                appDelegate.keyboardNotifications.needsSystemPermission {
@@ -449,8 +461,8 @@ struct TVRemotePanel: View {
     }
 
     private func handleKeyboardEvent(_ event: NSEvent) -> NSEvent? {
-        if isConnected, textInputPanel.isRemoteKey, event.window === textInputPanel.popoverWindow,
-           let characters = event.charactersIgnoringModifiers,
+        guard isConnected, isKey, let window, event.window === window else { return event }
+        if let characters = event.charactersIgnoringModifiers,
            characters == "\t" || characters == "\u{19}",
            event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
             showsKeyboardNavigationFocus = true
@@ -482,7 +494,7 @@ struct TVRemotePanel: View {
                         }
                     }
                     .onKeyPress(keys: RemoteKeyboardMapping.keys, phases: .all) { press in
-                        guard navigationFocused, textInputPanel.isRemoteKey,
+                        guard navigationFocused, isKey,
                               !textInputPanel.isPresented else { return .ignored }
                         let result = keyboardInput.handle(press, remote: remote, onPlaybackToggle: playbackToggleRequested)
                         if press.phase == .down && result == .handled {
@@ -491,7 +503,7 @@ struct TVRemotePanel: View {
                         return result
                     }
                     .onAppear {
-                        if textInputPanel.isRemoteKey { navigationFocused = true }
+                        if isKey { navigationFocused = true }
                     }
 
                 TVPlaybackShortcuts(playback: playback, showsButtons: showsJumpButtons)
@@ -517,7 +529,7 @@ struct TVRemotePanel: View {
             }
 
             #if DEBUG
-            if showsPlaybackDiagnostics {
+            if appDelegate.showsPlaybackDiagnostics {
                 TVPlaybackDiagnostics(playback: playback)
             }
             #endif
