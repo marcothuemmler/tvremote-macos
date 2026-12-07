@@ -46,4 +46,48 @@ struct RemoteKeyboardInputTests {
         #expect(input.handle(key: .space, phase: .repeat, deviceID: "A") == [])
         #expect(input.handle(key: .space, phase: .up, deviceID: "A") == [])
     }
+
+    @Test func volumeShortcutsUseTheTypedSymbol() {
+        let input = RemoteKeyboardInput()
+        #expect(input.handleVolumeKey(keyCode: 27, characters: "-", phase: .down,
+                                      deviceID: "A", timestamp: 1) == [.click(.volumeDown)])
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "+", phase: .down, modifiers: .shift,
+                                      deviceID: "A", timestamp: 2) == [.click(.volumeUp)])
+        #expect(input.handleVolumeKey(keyCode: 69, characters: "+", phase: .down, modifiers: .numericPad,
+                                      deviceID: "A", timestamp: 3) == [.click(.volumeUp)])
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "=", phase: .down,
+                                      deviceID: "A", timestamp: 4) == nil)
+    }
+
+    @Test func volumeShortcutsLeaveModifiedAndDisconnectedKeysUnhandled() {
+        let input = RemoteKeyboardInput()
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "+", phase: .down, modifiers: [.shift, .command],
+                                      deviceID: "A", timestamp: 1) == nil)
+        #expect(input.handleVolumeKey(keyCode: 27, characters: "-", phase: .down,
+                                      deviceID: nil, timestamp: 2) == nil)
+    }
+
+    @Test func volumeRepeatWaitsForClickReleaseAndTracksThePhysicalKey() {
+        let input = RemoteKeyboardInput()
+        _ = input.handleVolumeKey(keyCode: 24, characters: "+", phase: .down, modifiers: .shift,
+                                  deviceID: "A", timestamp: 1)
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "+", phase: .repeat, modifiers: .shift,
+                                      deviceID: "A", timestamp: 1.03) == [])
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "+", phase: .repeat, modifiers: .shift,
+                                      deviceID: "A", timestamp: 1.1) == [.click(.volumeUp)])
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "=", phase: .up,
+                                      deviceID: "A", timestamp: 1.2) == [])
+        #expect(input.handleVolumeKey(keyCode: 24, characters: "+", phase: .repeat, modifiers: .shift,
+                                      deviceID: "A", timestamp: 1.3) == nil)
+    }
+
+    @Test func volumeRepeatStopsAfterDeviceChangeOrFocusLoss() {
+        let input = RemoteKeyboardInput()
+        _ = input.handleVolumeKey(keyCode: 27, characters: "-", phase: .down, deviceID: "A", timestamp: 1)
+        #expect(input.handleVolumeKey(keyCode: 27, characters: "-", phase: .repeat,
+                                      deviceID: "B", timestamp: 2) == nil)
+        #expect(input.releaseAll(deviceID: "A") == [])
+        #expect(input.handleVolumeKey(keyCode: 27, characters: "-", phase: .repeat,
+                                      deviceID: "A", timestamp: 3) == nil)
+    }
 }

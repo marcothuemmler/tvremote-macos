@@ -21,11 +21,11 @@
 
 ## Screenshots
 
-The remote in touchpad mode (left) and directional pad mode (right), with favorites and Now Playing controls.
+The remote in touchpad mode (left) and directional pad mode (right), with favorites, Now Playing, and volume controls at the bottom.
 
 <p align="center">
-  <img src="docs/screenshots/remote-light.png" width="300" alt="Light-mode remote with a touchpad, 10-second skip buttons, favorites, and playback progress">
-  <img src="docs/screenshots/remote-dark.png" width="300" alt="Dark-mode remote with a directional pad and a center Select button">
+  <img src="docs/screenshots/remote-light.png" width="300" alt="Light-mode remote with a touchpad, favorites, playback progress, and volume controls">
+  <img src="docs/screenshots/remote-dark.png" width="300" alt="Dark-mode remote with a directional pad, favorites, playback progress, and volume controls">
 </p>
 
 ### Native keyboard integration
@@ -35,7 +35,7 @@ Press **⌘K** in the connected remote to open the floating keyboard panel and t
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/keyboard-dark.png">
-    <img src="docs/screenshots/keyboard-light.png" width="800" alt="Floating Apple TV keyboard with the search text spring blender beside the remote, with Spring paused">
+    <img src="docs/screenshots/keyboard-light.png" width="800" alt="Floating Apple TV keyboard showing spring blender beside the remote, with Spring paused and volume controls at the bottom">
   </picture>
 </p>
 

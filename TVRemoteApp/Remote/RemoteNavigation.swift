@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import ItsytvCore
 
@@ -151,6 +152,7 @@ final class RemoteKeyboardInput {
 
     private var held: (button: CompanionButton, deviceID: String)?
     private var consumed = Set<KeyEquivalent>()
+    private var volumeKeys: [UInt16: (deviceID: String, lastStep: TimeInterval)] = [:]
 
     func handle(
         _ press: KeyPress,
@@ -194,8 +196,51 @@ final class RemoteKeyboardInput {
         send(releaseAll(deviceID: deviceID), to: remote)
     }
 
+    func handleVolumeKey(_ event: NSEvent, remote: AppleTVManager) -> Bool {
+        let deviceID = remote.connectionStatus == .connected ? remote.connectedDeviceID : nil
+        let phase: KeyPress.Phases
+        if event.type == .keyUp {
+            phase = .up
+        } else {
+            phase = event.isARepeat ? .repeat : .down
+        }
+        guard let commands = handleVolumeKey(
+            keyCode: event.keyCode, characters: event.characters, phase: phase,
+            modifiers: event.modifierFlags, deviceID: deviceID, timestamp: event.timestamp
+        ) else { return false }
+        send(commands, to: remote)
+        return true
+    }
+
+    func handleVolumeKey(
+        keyCode: UInt16, characters: String?, phase: KeyPress.Phases,
+        modifiers: NSEvent.ModifierFlags = [], deviceID: String?, timestamp: TimeInterval
+    ) -> [Command]? {
+        if phase == .up {
+            return volumeKeys.removeValue(forKey: keyCode) != nil ? [] : nil
+        }
+        guard modifiers.intersection([.command, .control, .option]).isEmpty,
+              let deviceID else { return nil }
+
+        let button: CompanionButton
+        switch characters {
+        case "-", "−": button = .volumeDown
+        case "+": button = .volumeUp
+        default: return nil
+        }
+
+        if phase == .repeat {
+            guard let activeKey = volumeKeys[keyCode], activeKey.deviceID == deviceID else { return nil }
+            // Companion releases each click after 50 ms. Leave time for that release.
+            guard timestamp - activeKey.lastStep >= 0.075 else { return [] }
+        }
+        volumeKeys[keyCode] = (deviceID, timestamp)
+        return [.click(button)]
+    }
+
     func releaseAll(deviceID: String?) -> [Command] {
         consumed.removeAll()
+        volumeKeys.removeAll()
         return release(deviceID: deviceID)
     }
 

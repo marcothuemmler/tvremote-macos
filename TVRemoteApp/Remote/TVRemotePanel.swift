@@ -18,6 +18,7 @@ struct TVRemotePanel: View {
 
     @AppStorage("appleTVRemoteShowsAppsAndFavorites") private var showsAppsAndFavorites = true
     @AppStorage("appleTVRemoteShowsNowPlaying") private var showsNowPlaying = true
+    @AppStorage("appleTVRemoteShowsVolumeControls") private var showsVolumeControls = true
     @AppStorage(TVRemoteAppDelegate.preferredDeviceIDKey) private var preferredDeviceID = ""
     @AppStorage("preferredAppleTVName") private var preferredDeviceName = ""
     @AppStorage("hasUsedAppleTVRemotePad") private var hasUsedRemotePad = false
@@ -41,6 +42,7 @@ struct TVRemotePanel: View {
     }
     private var loginItems: LoginItemSettings { appDelegate.loginItems }
     private var playback: TVPlaybackControls { TVPlaybackControls(remote: remote) }
+    private var showsVolumeFooter: Bool { showsVolumeControls && isConnected }
     private let navigationShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     private let primarySideButtonDiameter: CGFloat = 52
 
@@ -55,13 +57,23 @@ struct TVRemotePanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            header
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                header
 
-            remoteContent
+                remoteContent
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, showsVolumeFooter ? 8 : 16)
+
+            if showsVolumeFooter {
+                TVVolumeFooter(remote: remote)
+                    .id(remote.connectedDeviceID)
+            }
         }
-        .frame(width: 280, alignment: .leading)
-        .padding()
+        .frame(width: 312)
         .defaultFocus($navigationFocused, true)
         .background {
             if isShortcutPanel {
@@ -78,7 +90,7 @@ struct TVRemotePanel: View {
             appDelegate.restoreLegacySelectionIfNeeded()
             if keyboardEventMonitor == nil {
                 keyboardEventMonitor = NSEvent.addLocalMonitorForEvents(
-                    matching: .keyDown,
+                    matching: [.keyDown, .keyUp],
                     handler: handleKeyboardEvent
                 )
             }
@@ -312,6 +324,7 @@ struct TVRemotePanel: View {
             Divider()
             Toggle("Show Apps & Favorites", isOn: $showsAppsAndFavorites)
             Toggle("Show Now Playing", isOn: $showsNowPlaying)
+            Toggle("Show Volume Controls", isOn: $showsVolumeControls)
 
             Divider()
             Button("Global Keyboard Shortcut…", action: shortcuts.configureShortcut)
@@ -462,6 +475,14 @@ struct TVRemotePanel: View {
 
     private func handleKeyboardEvent(_ event: NSEvent) -> NSEvent? {
         guard isConnected, isKey, let window, event.window === window else { return event }
+        if event.type == .keyUp {
+            return keyboardInput.handleVolumeKey(event, remote: remote) ? nil : event
+        }
+        if !textInputPanel.isPresented, !(window.firstResponder is NSTextView),
+           keyboardInput.handleVolumeKey(event, remote: remote) {
+            return nil
+        }
+
         if let characters = event.charactersIgnoringModifiers,
            characters == "\t" || characters == "\u{19}",
            event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
